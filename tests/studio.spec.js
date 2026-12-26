@@ -274,7 +274,7 @@ test('items stay in the zone editor and respect personal prerequisites in simula
   const dialog = page.locator('dialog')
   await dialog.getByLabel('Quick note').fill('Under the stair')
   await dialog.getByText('Visibility, visits & points').click()
-  await dialog.getByLabel('Visible to').selectOption('some')
+  await dialog.getByLabel('Visible to').selectOption('selected')
   await click('Add item')
   await expect(dialog.getByRole('alert')).toContainText(
     'at least one participant',
@@ -309,4 +309,57 @@ test('items stay in the zone editor and respect personal prerequisites in simula
   await sim.getByLabel('Test participant').selectOption({ label: 'Agent' })
   await expect(sim).not.toContainText('Under the stairs')
   await expect(sim).not.toContainText('points earned')
+})
+
+test('scheduled player visibility applies to maps, connectors and sidebar entries', async ({
+  page,
+}) => {
+  await page.goto('/')
+  const click = (name) =>
+    page.getByRole('button', { name, exact: true }).click()
+  await click('Try demo')
+  await click('Garage')
+  const form = page.locator('.inspector')
+  await form.getByText('Visibility & schedule').click()
+  await form.getByLabel('Visible to').selectOption('selected')
+  await form.getByLabel('Courier').check()
+  await form.getByLabel('Require a condition').check()
+  await form
+    .getByRole('combobox', { name: 'Check', exact: true })
+    .selectOption('team')
+  await form.getByLabel('Compare with').fill('Red')
+  await form.getByLabel('Set a schedule').check()
+  await form
+    .getByRole('combobox', { name: 'Repeat', exact: true })
+    .selectOption('weekly')
+  await form.getByLabel('Time zone').selectOption('UTC')
+  await form.getByLabel('First possible start').fill('')
+  await form.getByLabel('Show at').fill('21:00')
+  await form.getByLabel('Hide at').fill('02:00')
+  await click('Save changes')
+  await page.reload()
+  await click('Simulate')
+  const sim = page.locator('.sim')
+  await sim.getByText('Preview time').click()
+  const preview = async (iso) => {
+    const value = await page.evaluate((iso) => {
+      const date = new Date(iso)
+      return new Date(+date - date.getTimezoneOffset() * 60000)
+        .toISOString()
+        .slice(0, 16)
+    }, iso)
+    await sim.getByLabel('Preview date and time').fill(value)
+  }
+  await preview('2026-12-26T01:15:00Z')
+  await expect(page.locator('svg.overlay')).toContainText('Garage')
+  await expect(page.locator('svg.overlay .line')).toHaveCount(2)
+  await sim.getByLabel('Test participant').selectOption({ label: 'Agent' })
+  await expect(page.locator('svg.overlay')).not.toContainText('Garage')
+  await expect(page.locator('.groups')).not.toContainText('Garage')
+  await expect(page.locator('svg.overlay .line')).toHaveCount(1)
+  await sim.getByLabel('Test participant').selectOption({ label: 'Courier' })
+  await preview('2026-12-26T02:00:00Z')
+  await expect(page.locator('svg.overlay')).not.toContainText('Garage')
+  await click('Stop')
+  await expect(page.locator('.groups')).toContainText('Garage')
 })

@@ -1,0 +1,123 @@
+.visibility {
+  border-block: 1px solid var(--border);
+  padding: 10px 0;
+  font-size: 13px;
+}
+.visibility > summary {
+  display: flex;
+  align-items: center;
+  gap: 7px;
+  cursor: pointer;
+  font-weight: 600;
+  color: #365462;
+  padding: 3px 0;
+}
+.visibility > summary::after {
+  content: '+';
+  margin-left: auto;
+  font-size: 16px;
+}
+.visibility[open] > summary::after {
+  content: '−';
+}
+.visibility summary b {
+  color: var(--accent);
+}
+.visibility > .stack {
+  margin: 14px 0 5px;
+  gap: 11px;
+}
+.visibility-choices {
+  max-height: 160px;
+  overflow: auto;
+  overflow-wrap: anywhere;
+}
+.visibility-choices .inline {
+  min-height: 30px;
+}
+.visibility-choices input {
+  flex: none;
+}
+.visibility small,
+.condition small,
+.schedule small {
+  font-size: 12px;
+  line-height: 1.45;
+  color: #526875;
+}
+.schedule,
+.condition {
+  border-left: 2px solid #96d5c7;
+  padding-left: 10px;
+  min-width: 0;
+}
+.visibility label,
+.schedule label,
+.condition label,
+.time-pair label {
+  min-width: 0;
+}
+.visibility input[type='datetime-local'],
+.schedule input,
+.condition select,
+.schedule select {
+  max-width: 100%;
+  min-width: 0;
+  font-size: 13px;
+  padding: 8px 5px;
+}
+.time-pair {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 6px;
+}
+.weekdays {
+  display: flex;
+  gap: 4px;
+  flex-wrap: wrap;
+}
+.weekdays button {
+  border: 1px solid var(--border);
+  padding: 7px;
+  min-width: 42px;
+}
+.weekdays button[aria-pressed='true'] {
+  background: var(--accent);
+  color: white;
+}
+.player .announcement {
+  position: sticky;
+  top: 10px;
+  z-index: 5;
+  padding: 12px;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: #005c50;
+  background: #d9f6ed;
+  border: 1px solid #8bd1bd;
+  border-radius: 10px;
+  margin: 10px 0;
+  font-size: 14px;
+}
+@media (max-width: 780px) {
+  .inspector:has(.visibility[open]),
+  .sim:has(.preview-clock[open]) {
+    max-height: 74%;
+  }
+}
+.alarm-sound {
+  font-size: 12px;
+  color: var(--muted);
+  gap: 5px;
+  padding-inline: 5px;
+}
+.alarm-sound[aria-pressed='true'] {
+  color: var(--accent);
+  background: var(--soft);
+}
+@media (max-width: 390px) {
+  .player header:has(.alarm-sound) small {
+    display: none;
+  }
+}

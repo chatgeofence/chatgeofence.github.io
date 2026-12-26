@@ -162,6 +162,106 @@ try {
   await assert.rejects(step(agent))
   assert.equal((await download(courier)).status, 403)
   await assert.rejects(note(courier))
+  // A second walk uses the same attachment but hides both the zone and one
+  // role from Agent. Check entire responses, including activity and peers.
+  const [ownerRole, otherRole] = p.people
+  const active = {
+    zone: 'UTC',
+    repeat: 'once',
+    start: '2020-01-01T00:00',
+    end: '',
+    alert: true,
+  }
+  const future = { ...active, start: '2099-12-30T12:00' }
+  ownerRole.vars.level = '11'
+  ownerRole.visibility = { scope: 'none' }
+  g.audience = [ownerRole.id]
+  g.visibility = {
+    scope: 'selected',
+    schedule: active,
+    condition: { source: 'player', key: 'level', op: 'gte', value: '10' },
+  }
+  p.zones[2].visibility = {
+    condition: {
+      source: 'zone',
+      zone: f.id,
+      key: 'code',
+      op: 'is',
+      value: 'RAVEN',
+    },
+  }
+  p.rules[0].visibility = {
+    line: true,
+    condition: { source: 'team', op: 'is', value: 'Red' },
+  }
+  p.rules[1].visibility = { scope: 'none' }
+  item.visibility = { schedule: active }
+  f.items.push({
+    ...item,
+    id: crypto.randomUUID(),
+    note: 'Future note',
+    visits: [],
+    audience: [],
+    points: 80,
+    visibility: { schedule: future },
+  })
+  const restricted = await result(a.rpc('walk_start', { project: p }))
+  const [otherLink, ownerLink] = (await result(a.rpc('walk_list')))[0].roles
+  const secret = await step(otherLink, [g.id, f.id])
+  assert.equal(secret.zones.length, 1)
+  assert.equal(secret.peers.length, 1)
+  assert.equal(secret.peers[0].id, otherRole.id)
+  assert.deepEqual(secret.rules, [])
+  assert.deepEqual(secret.items, [])
+  assert.ok(!JSON.stringify(secret).includes(g.id))
+  const enter = await step(ownerLink, [g.id])
+  assert.equal(enter.zones.length, 3)
+  assert.equal(enter.rules.length, 1)
+  assert.equal(enter.zones[0].alert, true)
+  assert.ok(!JSON.stringify(enter).includes('level'))
+  const seen = await step(ownerLink, [f.id])
+  assert.equal(seen.score, 17)
+  assert.equal(seen.zones[2].active, false)
+  assert.equal((await download(ownerLink)).status, 200)
+  await note(ownerLink)
+  const post = (schedule) =>
+    result(
+      guest.rpc('post_walk_note', {
+        ticket: ownerLink.invite,
+        place: f.id,
+        message: 'Scheduled note',
+        url: '',
+        recipients: [],
+        required_visits: [],
+        schedule,
+      }),
+    )
+  await post(future)
+  await assert.rejects(post({ ...active, zone: 'Fake/Missing' }))
+  assert.equal((await step(ownerLink, [f.id])).items.length, 1)
+  await post(active)
+  assert.equal((await step(ownerLink, [f.id])).items.length, 2)
+  const censored = await step(otherLink, [g.id, f.id])
+  assert.equal(censored.score, 0)
+  assert.deepEqual(censored.items, [])
+  assert.doesNotMatch(
+    JSON.stringify(censored),
+    /Garage|Courier|Future note|Scheduled note|See the bench|RAVEN/,
+  )
+  assert.equal((await download(otherLink)).status, 403)
+  await assert.rejects(
+    result(
+      guest.rpc('leave_note', {
+        ticket: otherLink.invite,
+        place: g.id,
+        message: 'Invisible',
+        url: '',
+        recipients: [],
+        required_visits: [],
+      }),
+    ),
+  )
+  await result(a.rpc('walk_end', { run_id: restricted }))
   await result(a.from('projects').delete().eq('id', copy.id))
 } finally {
   await result(storage(a).remove([path]))

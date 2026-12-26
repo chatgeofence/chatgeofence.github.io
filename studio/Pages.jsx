@@ -10,6 +10,7 @@ import {
   Pentagon,
   UsersRound,
   StickyNote,
+  AlarmClock,
   Spline,
   Play,
   Cloud,
@@ -189,6 +190,11 @@ const steps = [
     'Choose Simulate. Select Courier and click inside Garage. Your message appears in Activity. Move Courier to Firehouse to see the clue and earn 10 points. Returning won’t score twice. Try Agent to check that the clue stays hidden. Stop returns you to your original draft.',
   ],
   [
+    AlarmClock,
+    'Reveal a place on a schedule',
+    'Select Firehouse and open Visibility & schedule. Choose Selected participants and check Courier. Turn on Set a schedule, choose Selected weekdays and select Friday only. Set Show at to 9 PM and Hide at to 2 AM. Check the time zone, then save. In Simulate, open Preview time and try Friday evening and Saturday morning. Changing the preview time restarts the simulation. Switch players to check each view.',
+  ],
+  [
     Cloud,
     'Keep a copy',
     'Your working draft stays in this browser. Export JSON for a portable backup or sign in and choose My projects → Save a copy. Choose Open beside a saved version to edit it. Each save creates a new copy. JSON includes all your notes and links. Files stay in your account under Attach file → My files. Deleting a file there affects every copy that uses it.',
@@ -308,6 +314,33 @@ export function Guide({ contact, example }) {
               Open The Cutout
             </button>
           </section>
+          <section className="sample">
+            <h2>Who can see what?</h2>
+            <p>
+              Geofences, connections, participants and items can each have an
+              audience, a condition and a schedule. All enabled checks must
+              pass. In Items & notes, expand Visibility, visits & points. For
+              example, give Courier a variable named level with value 3. Choose
+              Require a condition on a zone, check the viewing player’s level
+              and choose At least 3. Players without that variable won’t see the
+              zone.
+            </p>
+            <p>
+              Use a geofence variable to reveal a place after a connection
+              changes its value. Hidden zones and their items stay off the
+              player’s map. Hiding a participant hides their name, notes and
+              activity from others. Players always see themselves. You can show
+              a connection line on phones when both ends are visible.
+            </p>
+            <p>
+              Choose Once for a start or end date, Every day for a daily window,
+              or Selected weekdays for a weekly routine. Enable Alert when it
+              appears for a banner. Tap Sound off in the Player to enable a
+              short beep. Alerts require an open, visible Player and a live
+              walk. Allow a few seconds for updates. Repeating a schedule does
+              not extend the 24-hour walk.
+            </p>
+          </section>
           <section className="privacy">
             <h2>What gets shared?</h2>
             <p>
@@ -316,10 +349,11 @@ export function Guide({ contact, example }) {
               notes and scores. Your GPS coordinates stay on your device. Anyone
               with a role link can act as that participant and see zone
               boundaries, names, messages, copied values and shared activity.
-              Items are filtered by role and reported visits. The organizer can
-              open any role link. Use sample data, keep links and exports
-              private, and only open attachments from people you trust. Walk
-              tests cannot verify someone’s physical presence.
+              The server filters the map, people, items and activity by role and
+              reported visits. The organizer can open any role link. Use sample
+              data, keep links and exports private, and only open attachments
+              from people you trust. Walk tests cannot verify someone’s physical
+              presence.
             </p>
             <a href="#contact">
               Contact Charles <ArrowRight />

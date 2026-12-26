@@ -14,6 +14,8 @@ import {
 import { db, endpoint, publicKey, result } from './cloud'
 import { uid, attachmentType, checkItem, safeLink, fileTypes } from './model'
 import { Modal } from './Pages'
+import { VisibilityFields } from './Visibility.jsx'
+import { configured } from './visibility.js'
 import './items.css'
 
 const store = db.storage.from('zone-items')
@@ -290,7 +292,8 @@ function Composer({
   wait,
 }) {
   const [item, set] = useState(() => initial || emptyItem())
-  const [restricted, limit] = useState(!!item.audience.length)
+  const restricted =
+    item.visibility?.scope === 'selected' || item.audience.length > 0
   const [showLink, link] = useState(!!item.link)
   const [showFile, attach] = useState(!!item.file)
   const [chosen, pick] = useState(null)
@@ -391,9 +394,7 @@ function Composer({
           className="item-settings"
           open={
             !!initial &&
-            (!!initial.audience.length ||
-              !!initial.visits.length ||
-              !!initial.points)
+            (configured(initial) || !!initial.visits.length || !!initial.points)
           }
         >
           <summary>
@@ -402,28 +403,7 @@ function Composer({
               : 'Visibility, visits & points'}
           </summary>
           <div className="stack">
-            <label>
-              Visible to
-              <select
-                value={restricted ? 'some' : 'all'}
-                onChange={(e) => {
-                  limit(e.target.value === 'some')
-                  if (e.target.value === 'all') change({ audience: [] })
-                }}
-              >
-                <option value="all">Everyone in this zone</option>
-                <option value="some">Selected participants</option>
-              </select>
-            </label>
-            {restricted && (
-              <Options
-                title="Choose participants"
-                choices={p.people}
-                selected={item.audience}
-                change={(audience) => change({ audience })}
-                empty="Add a participant to the project first."
-              />
-            )}
+            <VisibilityFields {...{ item, p, change, player }} kind="items" />
             <Options
               title="Must visit first · optional"
               choices={p.zones.filter((z) => z.id !== zone.id)}
@@ -448,7 +428,13 @@ function Composer({
           </div>
         </details>
         <small>
-          {restricted ? item.audience.length + ' selected' : 'Everyone here'}
+          {item.visibility?.scope === 'none'
+            ? 'Hidden'
+            : restricted
+              ? item.audience.length + ' selected'
+              : 'Everyone here'}
+          {item.visibility?.schedule ? ' · Scheduled' : ''}
+          {item.visibility?.condition ? ' · Conditional' : ''}
           {item.visits.length
             ? ' · Requires ' +
               item.visits.length +
@@ -529,12 +515,16 @@ export function ZoneItems({ p, zone, user, save, close }) {
             <ItemCard key={i.id} item={i} user={user}>
               <div className="row">
                 <small>
-                  {!i.audience.length
-                    ? 'Everyone'
-                    : p.people
-                        .filter((x) => i.audience.includes(x.id))
-                        .map((x) => x.name)
-                        .join(', ')}
+                  {i.visibility?.scope === 'none'
+                    ? 'Hidden'
+                    : !i.audience.length
+                      ? 'Everyone'
+                      : p.people
+                          .filter((x) => i.audience.includes(x.id))
+                          .map((x) => x.name)
+                          .join(', ')}
+                  {i.visibility?.schedule ? ' · Scheduled' : ''}
+                  {i.visibility?.condition ? ' · Conditional' : ''}
                   {i.visits.length
                     ? ' · After ' +
                       p.zones
@@ -618,13 +608,14 @@ export function LeaveNote({ walk, here, ticket, refresh }) {
   const zone = here.find((z) => z.id === place)
   async function submit(item) {
     await result(
-      db.rpc('leave_note', {
+      db.rpc('post_walk_note', {
         ticket,
         place: zone.id,
         message: item.note,
         url: item.link,
         recipients: item.audience,
         required_visits: item.visits,
+        schedule: item.visibility?.schedule || null,
       }),
     )
     choose('')

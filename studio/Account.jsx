@@ -237,9 +237,9 @@ export function Account({
             <>
               <p>
                 Create a 24-hour test of this version. Anyone with a role link
-                can play as that person and unlock their items. Participants see
-                role names, shared activity, messages, copied values and zone
-                boundaries. Use nicknames and sample data.
+                can play as that person and unlock their items. Visibility rules
+                filter names, boundaries, messages and activity for each role.
+                Use nicknames and sample data.
               </p>
               <button
                 className="primary"

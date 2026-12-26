@@ -1,5 +1,11 @@
 import test from 'node:test'
 import {
+  visible,
+  playerView,
+  checkSchedule,
+  scheduled,
+} from '../studio/visibility.js'
+import {
   presetPoints,
   coordinates,
   widths,
@@ -235,4 +241,95 @@ test('items validate references, limits and safe links on import', () => {
   assert.throws(() => validate(p))
   p.zones[1].items = [{ ...i, visits: [], audience: [], file: null, link: '' }]
   assert.doesNotThrow(() => validate(p))
+})
+
+const hours = {
+  zone: 'America/Chicago',
+  repeat: 'weekly',
+  days: [5],
+  start: '',
+  end: '',
+  from: '21:00',
+  until: '02:00',
+  alert: true,
+}
+test('a weekly overnight window follows the opening day in the chosen time zone', () => {
+  const open = (iso, s = hours) => scheduled(s, Date.parse(iso))
+  checkSchedule(hours)
+  assert.equal(open('2026-12-26T02:59:59Z'), false)
+  assert.equal(open('2026-12-26T03:00Z'), true)
+  assert.equal(open('2026-12-26T07:59Z'), true)
+  assert.equal(open('2026-12-26T08:00Z'), false)
+  assert.equal(open('2026-12-27T03:00Z'), false)
+  assert.equal(open('2026-06-27T02:00Z'), true)
+  assert.equal(open('2026-12-27T03:00Z', { ...hours, repeat: 'daily' }), true)
+  const once = {
+    ...hours,
+    repeat: 'once',
+    start: '2026-12-25T14:30',
+    end: '2026-12-25T14:45',
+  }
+  assert.equal(open('2026-12-25T20:30Z', once), true)
+  assert.equal(open('2026-12-25T20:45Z', once), false)
+  for (const patch of [
+    { zone: 'fake/timezone' },
+    { days: [] },
+    { until: hours.from },
+    { start: '2026-02-31T12:00' },
+    { repeat: 'once' },
+  ]) {
+    assert.throws(() => checkSchedule({ ...hours, ...patch }))
+  }
+})
+test('player, team, date and variable restrictions hide maps, rules, participants and rewards', () => {
+  const p = demo()
+  const [courier, agent] = p.people,
+    [g, f, c] = p.zones
+  const at = Date.parse('2026-12-26T04:00Z')
+  courier.vars.level = '10'
+  g.visibility = {
+    schedule: hours,
+    condition: { source: 'player', key: 'level', op: 'gte', value: '9' },
+  }
+  g.audience = [courier.id]
+  courier.visibility = { scope: 'none' }
+  c.visibility = {
+    condition: {
+      source: 'zone',
+      zone: f.id,
+      key: 'code',
+      op: 'is',
+      value: 'RAVEN',
+    },
+  }
+  p.rules[0].visibility = {
+    condition: { source: 'team', op: 'is', value: 'Red' },
+  }
+  g.items = [
+    { ...clue(p), audience: [], visits: [], visibility: { schedule: hours } },
+  ]
+  validate(p)
+  assert.deepEqual(
+    playerView(p, agent, at).zones.map((z) => z.id),
+    [f.id],
+  )
+  assert.equal(playerView(p, agent, at).rules.length, 0)
+  assert.equal(playerView(p, agent, at).people.length, 1)
+  assert.equal(playerView(p, courier, at).zones.length, 2)
+  const guest = move(simulation(p, at), agent.id, center(g), at)
+  assert.deepEqual(guest.log, [])
+  assert.deepEqual(guest.next.people[1].visited, [])
+  assert.equal(guest.next.people[1].score, 0)
+  const host = move(guest.next, courier.id, center(g), at).next
+  assert.equal(host.people[0].score, 10)
+  assert.equal(playerView(host, host.people[0], at).zones.length, 3)
+  assert.equal(visible(g, p, courier, at + 6 * 3600000), false)
+  p.rules[0].visibility.scope = 'none'
+  assert.equal(
+    move(p, courier.id, center(g), at).next.zones[1].vars.code,
+    undefined,
+  )
+  g.visibility.scope = 'selected'
+  g.audience = []
+  assert.throws(() => validate(p))
 })

@@ -1,4 +1,5 @@
 import inside from '@turf/boolean-point-in-polygon'
+import { visible, checkVisibility, playerView } from './visibility.js'
 import kinks from '@turf/kinks'
 
 export const palette = [
@@ -93,6 +94,7 @@ export function safeLink(value) {
   }
 }
 export function checkItem(i, p, zoneId) {
+  checkVisibility(i, p)
   const validList = (list, options) =>
     Array.isArray(list) &&
     list.length === new Set(list).size &&
@@ -134,6 +136,7 @@ export function validate(p) {
   const ids = new Set()
   for (const e of [...p.zones, ...p.people, ...p.rules]) {
     requireValid(key(e.id) && !ids.has(e.id))
+    checkVisibility(e, p)
     ids.add(e.id)
   }
   for (const e of [...p.people, ...p.zones]) {
@@ -262,30 +265,36 @@ export function demo() {
   return p
 }
 
-export function availableItems(p, person) {
+export function availableItems(p, person, instant = Date.now()) {
   const { visited = [] } = person
   return p.zones
-    .filter((z) => z.active && contains(z, person.at))
+    .filter(
+      (z) =>
+        z.active && visible(z, p, person, instant) && contains(z, person.at),
+    )
     .flatMap((z) =>
       (z.items || [])
         .filter(
           (i) =>
-            (!i.audience.length || i.audience.includes(person.id)) &&
+            visible(i, p, person, instant) &&
             i.visits.every((id) => visited.includes(id)),
         )
         .map((i) => ({ ...i, zone: z.id })),
     )
 }
 
-function collect(p) {
+function collect(p, instant) {
   for (const person of p.people) {
     const here = p.zones
-      .filter((z) => z.active && contains(z, person.at))
+      .filter(
+        (z) =>
+          z.active && visible(z, p, person, instant) && contains(z, person.at),
+      )
       .map((z) => z.id)
     person.visited = [...new Set([...(person.visited || []), ...here])]
     person.awarded ??= []
     person.score ??= 0
-    for (const i of availableItems(p, person)) {
+    for (const i of availableItems(p, person, instant)) {
       if (i.points && !person.awarded.includes(i.id)) {
         person.awarded.push(i.id)
         person.score += i.points
@@ -295,37 +304,74 @@ function collect(p) {
   return p
 }
 
-export function simulation(project) {
+export function simulation(project, instant = Date.now()) {
   const p = structuredClone(project)
   p.people = p.people.map((a) => ({ ...a, visited: [], awarded: [], score: 0 }))
-  return collect(p)
+  return collect(p, instant)
+}
+export function tick(p, instant) {
+  return collect(structuredClone(p), instant)
+}
+export function activityFor(view, events) {
+  const ids = new Set(
+    [...view.zones, ...view.people, ...view.rules].map((e) => e.id),
+  )
+  return events
+    .filter(
+      (e) =>
+        ids.has(e.actor) && ids.has(e.zone) && (!e.rule || ids.has(e.rule)),
+    )
+    .map((e) => e.text)
 }
 
 // The simulation runs on a disposable copy. A move is a single GPS sample.
-export function move(p, id, at) {
+export function move(p, id, at, instant = Date.now()) {
   const person = p.people.find((a) => a.id === id)
   const next = structuredClone(p),
-    log = []
+    events = []
   next.people.find((a) => a.id === id).at = at
   for (const z of p.zones) {
-    if (!z.active || contains(z, at) === contains(z, person.at)) continue
+    if (
+      !visible(z, p, person, instant) ||
+      !z.active ||
+      contains(z, at) === contains(z, person.at)
+    )
+      continue
     const on = contains(z, at) ? 'enter' : 'exit'
-    log.push(person.name + (on === 'enter' ? ' entered ' : ' left ') + z.name)
+    events.push({
+      actor: id,
+      zone: z.id,
+      text: person.name + (on === 'enter' ? ' entered ' : ' left ') + z.name,
+    })
     for (const r of p.rules.filter(
       (r) =>
-        r.from === z.id && r.on === on && (!r.team || r.team === person.team),
+        visible(r, p, person, instant) &&
+        r.from === z.id &&
+        r.on === on &&
+        (!r.team || r.team === person.team),
     )) {
       if (r.requires && z.vars[r.requires] !== r.equals) continue
+      const record = (text) =>
+        events.push({ actor: id, zone: z.id, rule: r.id, text })
       const dest = next.zones.find((d) => d.id === r.to)
       if (r.action === 'copy') {
         dest.vars[r.write] = z.vars[r.read]
-        log.push(dest.name + ' · ' + r.write + ' = ' + dest.vars[r.write])
-      } else if (r.action === 'message') log.push(dest.name + ' · ' + r.text)
+        record(dest.name + ' · ' + r.write + ' = ' + dest.vars[r.write])
+      } else if (r.action === 'message') record(dest.name + ' · ' + r.text)
       else {
         dest.active = r.action === 'activate'
-        log.push(dest.name + (dest.active ? ' activated' : ' deactivated'))
+        record(dest.name + (dest.active ? ' activated' : ' deactivated'))
       }
     }
   }
-  return { next: collect(next), log }
+  const view = playerView(
+    next,
+    next.people.find((a) => a.id === id),
+    instant,
+  )
+  return {
+    next: collect(next, instant),
+    events,
+    log: activityFor(view, events),
+  }
 }

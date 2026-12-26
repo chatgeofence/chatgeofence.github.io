@@ -28,6 +28,16 @@ Apply the address budget migration before deploying `zone-address` with the Supa
 - Supabase Auth uses username and password. The email field holds a non-deliverable username alias under studio.invalid. An Auth hook enforces the format at registration. Password changes require the current password. No recovery email is available. Use a password manager.
 - **My projects → Save a copy** creates a private snapshot. Open a copy to edit it locally. Each account can store 100 copies of up to 3 MB each. A save is explicit, so edits never overwrite previous versions. Project access uses row-level security.
 
+## Visibility and schedules
+
+Expand **Visibility & schedule** on any geofence, connection or participant. For items, use **Visibility, visits & points**. Visibility defaults to everyone. Choose a list of players or hide from everyone. People always see themselves. Combine this with a viewing player's variable, team or a geofence variable. Comparisons are case-sensitive. Missing variables fail every comparison. **Has a value** requires a nonempty value. **At least** and **At most** compare decimal numbers.
+
+A one-time window needs a start, an end or both. Daily and weekly windows repeat in the saved time zone and may have date limits. Openings are inclusive and closings exclusive. A Friday 9 PM to 2 AM window continues through early Saturday morning. During clock changes, the same local wall-clock rule applies to both occurrences of a repeated minute. In Simulate, **Preview time** uses the editor's local clock. Changing it starts a fresh simulation. The role selector and editable project remain available to the author.
+
+**Alert when it appears** shows a banner for a newly visible place, participant, connection or item in an open Player. Sound starts muted. Players may enable it in the header. These alerts require a visible page and a connection. No background push, system alarm or extension to the 24-hour test is created. Walk notes support recipients, prior visits and scheduling without access to project variables.
+
+In walk tests the server evaluates each invitation against the same snapshot and current shared state. Invisible zones cannot count as visits. A connection only runs for eligible players at a visible source, and can still write a variable that reveals its destination. The optional phone line and activity require both ends to be visible. Participant visibility filters peer lists, authored notes and activity. Visibility changes do not undo shared state, earned points, earlier downloads or visits. Avoid sharing sensitive data in names, messages and values. Private invitation links identify roles, and the organizer holds every link.
+
 ## Items and notes
 
 Select a geofence and choose **Items & notes**. The quick note, HTTPS link and attachment can each stand alone or appear together. **Add item** updates the local draft immediately. Use **My projects** to save a cloud copy. Use the pencil to edit a saved item. The editor allows 25 items per zone and 250 per project.

@@ -1,5 +1,14 @@
 import React, { useState, useEffect, useRef } from 'react'
-import { LocateFixed, Pause, Clock, Activity, LockKeyhole } from 'lucide-react'
+import {
+  Volume2,
+  VolumeX,
+  Bell,
+  LocateFixed,
+  Pause,
+  Clock,
+  Activity,
+  LockKeyhole,
+} from 'lucide-react'
 import { Brand } from './Pages'
 import { Discoveries, LeaveNote } from './Items'
 import { db, result } from './cloud'
@@ -27,6 +36,67 @@ function checked(data) {
   }
   return data
 }
+function beep(context) {
+  if (!context || context.state !== 'running' || document.hidden) return
+  const tone = context.createOscillator(),
+    volume = context.createGain()
+  const t = context.currentTime
+  tone.frequency.value = 740
+  volume.gain.setValueAtTime(0, t)
+  volume.gain.linearRampToValueAtTime(0.08, t + 0.012)
+  volume.gain.exponentialRampToValueAtTime(0.0001, t + 0.36)
+  tone.connect(volume).connect(context.destination)
+  tone.start(t)
+  tone.stop(t + 0.37)
+}
+
+// Resolve earlier announcements from the current filtered response.
+function Announcement({ walk, current, audio }) {
+  const before = useRef(null)
+  const [notice, announce] = useState([])
+  const labels = new Map()
+  for (const z of walk.zones) if (z.alert) labels.set('z' + z.id, z.name)
+  for (const a of walk.peers || []) if (a.alert) labels.set('p' + a.id, a.name)
+  for (const r of walk.rules || [])
+    if (r.alert)
+      labels.set(
+        'r' + r.id,
+        'Connection to ' + walk.zones.find((z) => z.id === r.to)?.name,
+      )
+  if (current)
+    for (const item of walk.items || [])
+      if (item.alert)
+        labels.set(
+          'i' + item.id,
+          'Item in ' + walk.zones.find((z) => z.id === item.zone)?.name,
+        )
+  const keys = JSON.stringify([...labels.keys()])
+  useEffect(() => {
+    const ids = JSON.parse(keys)
+    const added =
+      before.current && ids.filter((k) => !before.current.includes(k))
+    before.current = ids
+    if (added?.length) {
+      announce(added)
+      beep(audio.current)
+    }
+  }, [keys])
+  useEffect(() => {
+    if (!notice.length) return
+    const timer = setTimeout(() => announce([]), 12000)
+    return () => clearTimeout(timer)
+  }, [notice])
+  const text = [
+    ...new Set(notice.map((key) => labels.get(key)).filter(Boolean)),
+  ].join(', ')
+  return text ? (
+    <div className="announcement" role="status">
+      <Bell />
+      Now visible · {text}
+    </div>
+  ) : null
+}
+
 export function Player({ ticket }) {
   const [walk, set] = useState(null),
     [error, fail] = useState(''),
@@ -34,6 +104,32 @@ export function Player({ ticket }) {
     [position, place] = useState(null),
     [hint, say] = useState(''),
     [focus, pan] = useState(null)
+  const audio = useRef(null)
+  const [sound, enableSound] = useState(false)
+  async function toggleSound() {
+    if (audio.current) {
+      audio.current.close().catch(() => {})
+      audio.current = null
+      enableSound(false)
+      return
+    }
+    try {
+      const ctx = new AudioContext()
+      audio.current = ctx
+      await ctx.resume()
+      if (audio.current === ctx) enableSound(true)
+    } catch {
+      audio.current?.close().catch(() => {})
+      audio.current = null
+      say('Sound unavailable. Visual alerts are still on.')
+    }
+  }
+  useEffect(
+    () => () => {
+      audio.current?.close().catch(() => {})
+    },
+    [],
+  )
   const queue = useRef(null),
     confirmed = useRef(null),
     poll = useRef(null)
@@ -75,8 +171,13 @@ export function Player({ ticket }) {
           track(false)
           closed = true
           fail('This walk test has ended or the link is invalid.')
-        } else
+        } else {
+          queue.current = null
+          place(null)
+          track(false)
+          say('Location paused after a connection error.')
           fail('Can’t refresh the walk test. Check your connection. Retrying…')
+        }
       } finally {
         busy = false
         if (queue.current !== sample && queue.current !== null) sync()
@@ -149,6 +250,15 @@ export function Player({ ticket }) {
       confirmed.current = null
     }
   }, [active])
+  // A timed reveal or another participant's rule can change the set of
+  // polygons without a GPS event. Resample the last good point locally.
+  useEffect(() => {
+    if (!active || !position || !walk || document.hidden) return
+    const ids = walk.zones.filter((z) => contains(z, position)).map((z) => z.id)
+    if (JSON.stringify(ids) === JSON.stringify(queue.current)) return
+    queue.current = ids
+    poll.current()
+  }, [active, position, walk?.zones])
   const here =
     position && walk ? walk.zones.filter((z) => contains(z, position)) : []
   const current =
@@ -163,8 +273,24 @@ export function Player({ ticket }) {
       <header>
         <Brand />
         <small>Walk test</small>
+        {walk && typeof AudioContext !== 'undefined' && (
+          <button
+            className="alarm-sound"
+            aria-label="Alarm sound"
+            aria-pressed={sound}
+            title={
+              sound
+                ? 'Mute scheduled alerts'
+                : 'Play a sound for scheduled alerts'
+            }
+            onClick={toggleSound}
+          >
+            {sound ? <Volume2 /> : <VolumeX />}
+            {sound ? 'Sound on' : 'Sound off'}
+          </button>
+        )}
       </header>
-      {!walk ? (
+      {!walk || error ? (
         <article className="waiting" role="status">
           {error || 'Opening your invitation…'}
         </article>
@@ -184,11 +310,13 @@ export function Player({ ticket }) {
           <p>
             Playing as <b>{walk.participant}</b>
           </p>
+          <Announcement walk={walk} current={current} audio={audio} />
+          {!walk.zones.length && <p>No zones are visible to you right now.</p>}
           <section className="walkmap">
             <MapCanvas
               p={{
                 zones: walk.zones,
-                rules: [],
+                rules: (walk.rules || []).filter((r) => r.line),
                 people: position
                   ? [{ at: position, id: 'self', name: 'You', team: '' }]
                   : [],
@@ -199,7 +327,7 @@ export function Player({ ticket }) {
               clickMap={() => {}}
               draw={[]}
               sim={null}
-              fitId={0}
+              fitId={walk.zones.map((z) => z.id).join(',')}
               focus={focus}
               notify={say}
               readOnly
@@ -233,7 +361,7 @@ export function Player({ ticket }) {
                 : position
                   ? 'Outside the zones'
                   : 'Finding your location…'
-              : 'Start to check your location on this phone. Other players see zone activity and your role name. Your GPS coordinates stay on this device.'}
+              : 'Start to check your location on this phone. Visibility settings control who sees your name and activity. Your GPS coordinates stay on this device.'}
           </p>
           <button
             className={active ? 'secondary' : 'primary'}
@@ -250,11 +378,6 @@ export function Player({ ticket }) {
             {hint ||
               'Keep this page visible while walking. Hiding it pauses location.'}
           </small>
-          {error && (
-            <p className="error" role="alert">
-              {error}
-            </p>
-          )}
           {current && (
             <>
               <Discoveries

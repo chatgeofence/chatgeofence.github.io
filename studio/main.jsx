@@ -43,10 +43,20 @@ import {
   actions,
   move,
   simulation,
+  tick,
+  activityFor,
   availableItems,
   checkShape,
   center,
 } from './model'
+import { Visibility } from './Visibility.jsx'
+import {
+  playerView,
+  localStamp,
+  refersTo,
+  configured,
+  allEntities,
+} from './visibility.js'
 import { MapCanvas, Diagram } from './Canvas'
 import { Brand, Guide, Welcome, Modal } from './Pages'
 import Address from './Address'
@@ -295,6 +305,15 @@ function Inspector({
           </div>
         </>
       )}
+      <Visibility
+        item={data}
+        p={p}
+        kind={kind}
+        change={(patch) => {
+          set((old) => ({ ...old, ...patch }))
+          report('')
+        }}
+      />
       {error && (
         <p className="error" role="alert">
           {error}
@@ -356,6 +375,21 @@ function App({ user, page }) {
     [dismissed, dismiss] = useState(false)
   const [placement, place] = useState(null)
   const [itemsOpen, openItems] = useState(false)
+  const [manual, setManual] = useState('')
+  const [now, clock] = useState(Date.now)
+  const instant = manual ? new Date(manual).getTime() : now
+  const isSim = !!sim
+  useEffect(() => {
+    if (!isSim || manual) return
+    const timer = setInterval(() => {
+      const time = Date.now()
+      if (Math.floor(time / 60000) !== Math.floor(now / 60000)) {
+        clock(time)
+        simulate((current) => current && tick(current, time))
+      }
+    }, 2000)
+    return () => clearInterval(timer)
+  }, [isSim, manual, now])
   const lastKey = useRef(storageKey)
   const p = sim || project
   const isEmpty = !p.zones.length && !p.people.length
@@ -397,6 +431,8 @@ function App({ user, page }) {
   )
   const item = kind && p[kind].find((e) => e.id === selected)
   const person = kind === 'people' ? item : p.people[0]
+  const viewProject = sim ? playerView(p, person, instant) : p
+  const activity = sim ? activityFor(viewProject, log) : []
   function notify(msg) {
     say(msg)
     clearTimeout(timer.current)
@@ -492,12 +528,17 @@ function App({ user, page }) {
     reset()
   }
   function remove(id) {
-    const dependency = p.zones.find((z) =>
-      z.items?.some((i) => i.audience.includes(id) || i.visits.includes(id)),
+    const dependency = [...p.zones, ...p.people, ...p.rules].find(
+      (e) =>
+        e.id !== id &&
+        (refersTo(e, id) ||
+          e.items?.some((i) => refersTo(i, id) || i.visits.includes(id))),
     )
     if (dependency)
       return notify(
-        'First update the item visibility in ' + dependency.name + '.',
+        'First update visibility or required visits in ' +
+          (dependency.name || 'the connection') +
+          '.',
       )
     if (
       !confirm(
@@ -558,7 +599,7 @@ function App({ user, page }) {
   }
   function relocate({ id, at, index, layout }) {
     if (sim) {
-      const { next, log: entries } = move(sim, id, at)
+      const { next, events: entries } = move(sim, id, at, instant)
       simulate(next)
       choose(id)
       setLog((old) => [...entries.reverse(), ...old].slice(0, 40))
@@ -595,7 +636,10 @@ function App({ user, page }) {
     reset()
     pan(null)
     changeView('map')
-    simulate(simulation(project))
+    const time = Date.now()
+    clock(time)
+    setManual('')
+    simulate(simulation(project, time))
     setLog([])
     choose(project.people[0].id)
   }
@@ -899,7 +943,7 @@ function App({ user, page }) {
                 <div className="row">
                   <h3>
                     {label}
-                    <em>{p[k].length}</em>
+                    <em>{viewProject[k].length}</em>
                   </h3>
                   {!sim && (
                     <button title={'Add ' + label} onClick={() => activate(t)}>
@@ -907,7 +951,7 @@ function App({ user, page }) {
                     </button>
                   )}
                 </div>
-                {p[k].map((e) => (
+                {viewProject[k].map((e) => (
                   <button
                     key={e.id}
                     className={'entity ' + (e.id === selected ? 'active' : '')}
@@ -1013,7 +1057,7 @@ function App({ user, page }) {
           {view === 'map' ? (
             <MapCanvas
               {...{
-                p,
+                p: viewProject,
                 tool,
                 selected,
                 select,
@@ -1070,7 +1114,9 @@ function App({ user, page }) {
               </div>
               <p>
                 Drag a participant or select one and click the map.{' '}
-                {p.name === 'The Cutout' ? 'Try Garage, then Firehouse.' : ''}
+                {p.name === 'The Cutout' && !allEntities(p).some(configured)
+                  ? 'Try Garage, then Firehouse.'
+                  : ''}
               </p>
               <select
                 aria-label="Test participant"
@@ -1083,17 +1129,57 @@ function App({ user, page }) {
                   </option>
                 ))}
               </select>
+              {allEntities(p).some((e) => e.visibility?.schedule) && (
+                <details className="visibility preview-clock">
+                  <summary>Preview time{manual ? ' · paused' : ''}</summary>
+                  <div className="stack">
+                    <label>
+                      Preview date and time
+                      <input
+                        type="datetime-local"
+                        value={manual || localStamp(now)}
+                        onChange={(e) => {
+                          const value = e.target.value
+                          if (value && !Number.isFinite(Date.parse(value)))
+                            return
+                          const time = value ? Date.parse(value) : Date.now()
+                          setManual(value)
+                          clock(time)
+                          simulate(simulation(project, time))
+                          setLog([])
+                        }}
+                      />
+                    </label>
+                    <small>
+                      Uses {Intl.DateTimeFormat().resolvedOptions().timeZone}.
+                      Changing time restarts the simulation.
+                    </small>
+                    {manual && (
+                      <button
+                        type="button"
+                        className="secondary"
+                        onClick={startSim}
+                      >
+                        Use current time
+                      </button>
+                    )}
+                  </div>
+                </details>
+              )}
+              {!viewProject.zones.length && (
+                <p>No zones are visible to this player right now.</p>
+              )}
               <Discoveries
-                items={availableItems(p, person)}
+                items={availableItems(p, person, instant)}
                 score={person.score}
                 zones={p.zones}
                 user={user}
               />
               <h3>Activity</h3>
-              {!log.length ? (
+              {!activity.length ? (
                 <p>Waiting for an entry or exit…</p>
               ) : (
-                log.map((line, i) => (
+                activity.map((line, i) => (
                   <div className="event" key={i}>
                     {line}
                   </div>
