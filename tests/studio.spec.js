@@ -363,3 +363,98 @@ test('scheduled player visibility applies to maps, connectors and sidebar entrie
   await click('Stop')
   await expect(page.locator('.groups')).toContainText('Garage')
 })
+
+test('a project keeps its style and logo through edits, undo, reload and export', async ({
+  page,
+}) => {
+  const click = (name) =>
+    page.getByRole('button', { name, exact: true }).click()
+  await page.goto('/')
+  await click('Try demo')
+  await page.locator('.title').click()
+  await click('Project style')
+  const dialog = page.getByRole('dialog', { name: 'Project style' })
+  const logo = dialog.locator('input[type=file]')
+  const png = Buffer.from(
+    await page.evaluate(() => {
+      const canvas = document.createElement('canvas')
+      canvas.width = 180
+      canvas.height = 90
+      const ctx = canvas.getContext('2d')
+      ctx.fillStyle = '#fff'
+      ctx.fillRect(0, 0, 180, 90)
+      return canvas.toDataURL().split(',')[1]
+    }),
+    'base64',
+  )
+  const choose = (buffer) =>
+    logo.setInputFiles({ name: 'logo.png', mimeType: 'image/png', buffer })
+  await choose(Buffer.alloc(500001))
+  await expect(dialog.getByRole('alert')).toContainText('500 KB')
+  await choose(Buffer.from('not an image'))
+  await expect(dialog.getByRole('alert')).toContainText('could not be read')
+  await choose(Buffer.concat([png, Buffer.alloc(500000 - png.length)]))
+  await expect(dialog.locator('.game-heading img')).toBeVisible()
+  expect(
+    await dialog.locator('img').evaluate(async (img) => {
+      await img.decode()
+      const c = document.createElement('canvas')
+      c.width = c.height = 256
+      const ctx = c.getContext('2d')
+      ctx.drawImage(img, 0, 0)
+      return [
+        img.naturalWidth,
+        img.naturalHeight,
+        ctx.getImageData(128, 5, 1, 1).data[3],
+        ctx.getImageData(128, 128, 1, 1).data[3],
+      ]
+    }),
+  ).toEqual([256, 256, 0, 255])
+  await dialog.getByLabel('Game title').fill('The Lost Compass')
+  await dialog.getByLabel('Title font').selectOption('fredoka')
+  await dialog.getByLabel('Title size').fill('36')
+  await dialog.getByLabel('Banner', { exact: true }).fill('#14283f')
+  await expect(
+    dialog.getByRole('button', { name: 'Save style' }),
+  ).toBeDisabled()
+  await click('Fix contrast')
+  await dialog.getByLabel('Buttons', { exact: true }).fill('#ffbb3c')
+  await page.setViewportSize({ width: 375, height: 812 })
+  expect(
+    await dialog.evaluate((e) => e.scrollWidth <= e.clientWidth),
+  ).toBeTruthy()
+  await click('Save style')
+  await page.setViewportSize({ width: 1370, height: 830 })
+  await expect(page.locator('.project-logo')).toBeVisible()
+  await click('Undo')
+  await expect(page.locator('.project-logo')).toHaveCount(0)
+  await click('Redo')
+  await page.reload()
+  await click('Simulate')
+  await expect(page.locator('.sim .game-heading')).toContainText(
+    'The Lost Compass',
+  )
+  await click('Stop')
+  const pending = page.waitForEvent('download')
+  await click('Export JSON')
+  const saved = await (await pending).path()
+  await page.locator('.title').click()
+  await click('Project style')
+  await click('Reset style')
+  await click('Save style')
+  await expect(page.locator('.project-logo')).toHaveCount(0)
+  page.once('dialog', (d) => d.accept())
+  await page.locator('.project input[type=file]').setInputFiles(saved)
+  await expect(page.locator('.project-logo')).toBeVisible()
+  await page.locator('.title').click()
+  await click('Project style')
+  await expect(dialog.getByLabel('Game title')).toHaveValue('The Lost Compass')
+  await expect(dialog.getByLabel('Title font')).toHaveValue('fredoka')
+  await expect(dialog.getByLabel('Title size')).toHaveValue('36')
+  await expect(dialog.getByLabel('Buttons', { exact: true })).toHaveValue(
+    '#ffbb3c',
+  )
+  await click('Remove logo')
+  await click('Save style')
+  await expect(page.locator('.project-logo')).toHaveCount(0)
+})

@@ -11,6 +11,7 @@ import {
   UsersRound,
   StickyNote,
   AlarmClock,
+  Palette,
   Spline,
   Play,
   Cloud,
@@ -195,14 +196,19 @@ const steps = [
     'Select Firehouse and open Visibility & schedule. Choose Selected participants and check Courier. Turn on Set a schedule, choose Selected weekdays and select Friday only. Set Show at to 9 PM and Hide at to 2 AM. Check the time zone, then save. In Simulate, open Preview time and try Friday evening and Saturday morning. Changing the preview time restarts the simulation. Switch players to check each view.',
   ],
   [
+    Palette,
+    'Style your game',
+    'Open the project name menu and choose Project style. Set a game title or leave it blank to use the project name. Pick a title font and size, then choose banner, title and button colors. Add one PNG, JPEG or WebP logo up to 500 KB. Studio fits it inside a 256 × 256 square without cropping. Choose Save style and try Simulate. Reset style followed by Save style restores the original look.',
+  ],
+  [
     Cloud,
     'Keep a copy',
-    'Your working draft stays in this browser. Export JSON for a portable backup or sign in and choose My projects → Save a copy. Choose Open beside a saved version to edit it. Each save creates a new copy. JSON includes all your notes and links. Files stay in your account under Attach file → My files. Deleting a file there affects every copy that uses it.',
+    'Your working draft stays in this browser. Export JSON for a portable backup or sign in and choose My projects → Save a copy. Choose Open beside a saved version to edit it. Each save creates a new copy. JSON includes your design, logo, notes and links. Item attachments stay in your account under Attach file → My files. Deleting a file there affects every copy that uses it.',
   ],
   [
     Smartphone,
     'Try a walk test',
-    'Sign in, then choose Test on phones and create a test. Give each person their own QR code or link. Open it on a phone, start location and keep the page visible. Inside an active zone, tap Leave a note to post a note or link. Choose who can see it and which places they must have visited. Everyone sees shared activity. Player notes and scores last for this walk. End the test to revoke links, or let it expire after 24 hours.',
+    'Sign in, then choose Test on phones and create a test. Start a new test to share later design changes. Give each person their own QR code or link. Open it on a phone, start location and keep the page visible. Inside an active zone, tap Leave a note to post a note or link. Choose who can see it and which places they must have visited. Everyone sees shared activity. Player notes and scores last for this walk. End the test to revoke links, or let it expire after 24 hours.',
   ],
 ]
 export function Guide({ contact, example }) {

@@ -7,6 +7,7 @@ import {
   usernameAddress,
 } from '../studio/cloud.js'
 import { demo } from '../studio/model.js'
+import { defaults } from '../studio/appearance.js'
 import assert from 'node:assert/strict'
 const fresh = () =>
   createClient(endpoint, publicKey, {
@@ -59,6 +60,13 @@ try {
   }
   p.zones[1].items = [item]
   assert.ok((await b.rpc('walk_start', { project: p })).error)
+  const invalid = {
+    ...p,
+    appearance: { ...defaults, logo: 'https://example.org/logo.png' },
+  }
+  assert.ok((await a.from('projects').insert({ definition: invalid })).error)
+  assert.ok((await a.rpc('walk_start', { project: invalid })).error)
+  p.appearance = { ...defaults, title: 'Secret Path', font: 'bitter', size: 34 }
   const copy = await result(
     a
       .from('projects')
@@ -83,6 +91,9 @@ try {
   assert.deepEqual(await result(b.rpc('walk_list')), [])
   await result(b.rpc('walk_end', { run_id: run }))
   const [agent, courier] = walk.roles
+  const intro = await result(guest.rpc('walk_step', { ticket: courier.invite }))
+  assert.deepEqual(intro.appearance, p.appearance)
+  assert.equal(intro.name, p.name)
   const step = (actor, ids = null) =>
     result(guest.rpc('walk_step', { ticket: actor.invite, inside_ids: ids }))
   const [g, f] = p.zones
@@ -115,6 +126,7 @@ try {
   const blocked = await step(courier, [f.id])
   assert.deepEqual(blocked.items, [])
   assert.equal(blocked.score, 0)
+  assert.equal(blocked.appearance, undefined)
   assert.equal((await download(courier)).status, 403)
   await step(courier, [])
   const early = await step(agent, [f.id])
@@ -205,8 +217,10 @@ try {
     points: 80,
     visibility: { schedule: future },
   })
+  delete p.appearance
   const restricted = await result(a.rpc('walk_start', { project: p }))
   const [otherLink, ownerLink] = (await result(a.rpc('walk_list')))[0].roles
+  assert.equal((await step(otherLink)).appearance, undefined)
   const secret = await step(otherLink, [g.id, f.id])
   assert.equal(secret.zones.length, 1)
   assert.equal(secret.peers.length, 1)

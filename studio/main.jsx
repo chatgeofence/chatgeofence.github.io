@@ -31,6 +31,7 @@ import {
   MapPin,
   StickyNote,
   Settings2,
+  Palette,
 } from 'lucide-react'
 import {
   demo,
@@ -49,6 +50,7 @@ import {
   checkShape,
   center,
 } from './model'
+import { ProjectStyle, GameHeading } from './ProjectStyle'
 import { Visibility } from './Visibility.jsx'
 import {
   playerView,
@@ -756,7 +758,17 @@ function App({ user, page }) {
           close={() => place(null)}
         />
       )}
-      {mode === 'new' ? (
+      {mode === 'style' ? (
+        <ProjectStyle
+          project={project}
+          close={() => setMode(null)}
+          save={(next) => {
+            commit(next)
+            setMode(null)
+            notify('Project style saved to this draft.')
+          }}
+        />
+      ) : mode === 'new' ? (
         <Modal title="New project" close={() => setMode(null)}>
           <form
             className="stack"
@@ -874,7 +886,16 @@ function App({ user, page }) {
               disabled={!!sim}
               onClick={() => toggle(!menu)}
             >
-              {p.name}
+              {p.appearance?.logo && (
+                <img
+                  className="project-logo"
+                  src={p.appearance.logo}
+                  width={28}
+                  height={28}
+                  alt=""
+                />
+              )}
+              <span className="grow">{p.name}</span>
               <ChevronDown />
             </button>
             <small className="saved">
@@ -895,6 +916,9 @@ function App({ user, page }) {
                   }}
                 >
                   <Settings2 /> Rename project
+                </button>
+                <button onClick={() => open('style')}>
+                  <Palette /> Project style
                 </button>
 
                 <button onClick={() => file.current.click()}>
@@ -1112,6 +1136,9 @@ function App({ user, page }) {
                   <RotateCcw />
                 </button>
               </div>
+              {p.appearance && (
+                <GameHeading name={p.name} appearance={p.appearance} preview />
+              )}
               <p>
                 Drag a participant or select one and click the map.{' '}
                 {p.name === 'The Cutout' && !allEntities(p).some(configured)

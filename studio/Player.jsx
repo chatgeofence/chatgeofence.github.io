@@ -9,6 +9,8 @@ import {
   Activity,
   LockKeyhole,
 } from 'lucide-react'
+import { GameHeading } from './ProjectStyle'
+import { checkAppearance, appearanceVars } from './appearance'
 import { Brand } from './Pages'
 import { Discoveries, LeaveNote } from './Items'
 import { db, result } from './cloud'
@@ -34,6 +36,7 @@ function checked(data) {
       throw Error('Invalid zone.')
     checkShape(zone.points)
   }
+  checkAppearance(data.appearance)
   return data
 }
 function beep(context) {
@@ -104,6 +107,15 @@ export function Player({ ticket }) {
     [position, place] = useState(null),
     [hint, say] = useState(''),
     [focus, pan] = useState(null)
+  const gameTitle = walk?.appearance?.title?.trim() || walk?.name
+  useEffect(() => {
+    if (!gameTitle) return
+    const before = document.title
+    document.title = gameTitle + ' · Geofence.chat'
+    return () => {
+      document.title = before
+    }
+  }, [gameTitle])
   const audio = useRef(null)
   const [sound, enableSound] = useState(false)
   async function toggleSound() {
@@ -162,7 +174,12 @@ export function Player({ ticket }) {
         revision = data.revision
         if (closed) return
         confirmed.current = sample
-        set({ ...data, sample })
+        // The walk design is immutable and arrives on the opening request.
+        set((old) => ({
+          ...data,
+          sample,
+          appearance: data.appearance ?? old?.appearance,
+        }))
         fail('')
       } catch (e) {
         if (closed) return
@@ -269,7 +286,10 @@ export function Player({ ticket }) {
     walk.sample === queue.current
   const openZones = here.filter((z) => z.active)
   return (
-    <div className="player">
+    <div
+      className={walk?.appearance ? 'player styled-player' : 'player'}
+      style={walk?.appearance ? appearanceVars(walk.appearance) : undefined}
+    >
       <header>
         <Brand />
         <small>Walk test</small>
@@ -306,7 +326,11 @@ export function Player({ ticket }) {
               minute: '2-digit',
             })}
           </h3>
-          <h1>{walk.name}</h1>
+          {walk.appearance ? (
+            <GameHeading name={walk.name} appearance={walk.appearance} />
+          ) : (
+            <h1>{walk.name}</h1>
+          )}
           <p>
             Playing as <b>{walk.participant}</b>
           </p>

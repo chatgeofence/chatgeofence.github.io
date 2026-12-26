@@ -1,4 +1,5 @@
 import test from 'node:test'
+import { defaults, ink, contrast } from '../studio/appearance.js'
 import {
   visible,
   playerView,
@@ -332,4 +333,39 @@ test('player, team, date and variable restrictions hide maps, rules, participant
   g.visibility.scope = 'selected'
   g.audience = []
   assert.throws(() => validate(p))
+})
+
+test('project designs round trip without accepting remote images or arbitrary CSS', () => {
+  const project = demo()
+  project.appearance = {
+    ...defaults,
+    title: 'Night Walk',
+    size: 44,
+    font: 'fredoka',
+    background: '#132838',
+    color: '#ffffff',
+  }
+  assert.deepEqual(validate(JSON.parse(JSON.stringify(project))), project)
+  for (const patch of [
+    { size: 45 },
+    { size: 10 },
+    { size: 30.5 },
+    { font: 'serif; color: red' },
+    { color: '#132838' },
+    { background: 'url(https://example.org)' },
+    { accent: 'bad' },
+    { title: 'x'.repeat(81) },
+    { logo: 'https://example.org/mark.png' },
+    { logo: 'data:image/svg+xml,<svg/>' },
+    { logo: 'data:image/png;base64,' + 'A'.repeat(200) },
+    { logo: 'data:image/png;base64,' + 'A'.repeat(400004) },
+    { extra: 'untrusted' },
+  ]) {
+    assert.throws(() =>
+      validate({ ...project, appearance: { ...project.appearance, ...patch } }),
+    )
+  }
+  assert.equal(ink('#ffe047'), '#000000')
+  assert.equal(ink('#132838'), '#ffffff')
+  assert.ok(contrast('#132838', '#ffffff') > 4.5)
 })

@@ -28,6 +28,14 @@ Apply the address budget migration before deploying `zone-address` with the Supa
 - Supabase Auth uses username and password. The email field holds a non-deliverable username alias under studio.invalid. An Auth hook enforces the format at registration. Password changes require the current password. No recovery email is available. Use a password manager.
 - **My projects → Save a copy** creates a private snapshot. Open a copy to edit it locally. Each account can store 100 copies of up to 3 MB each. A save is explicit, so edits never overwrite previous versions. Project access uses row-level security.
 
+## Project style
+
+Select the project name → **Project style**. Set an optional game title of up to 80 characters. A blank title follows the project name. Choose from Inter, Fredoka, Bitter, Barlow Condensed and Monospace, set the title between 20 and 44 pixels, then choose banner, text and button colors. The preview checks title contrast and the Player picks light or dark button text. **Save style** commits the design to this browser. Use **My projects → Save a copy** for a private snapshot. Undo, redo and **Reset style** work on the draft.
+
+One PNG, JPEG or WebP of up to 500,000 bytes is accepted. The browser fits it into a transparent 256 × 256 square and saves one static PNG. The logo travels inside the project JSON, independent of the item attachment library. All players see the design. The project name stays available for managing saved copies. Existing walk tests keep their snapshot. Start a new walk to distribute changes.
+
+The optional `appearance` object is included in the normal project size budget. Apply the project style migration before publishing. It freezes and validates each walk's appearance separately from the 500 KB logic limit and includes it only in the initial invitation response. The walk ID links to the style with cascading removal on revocation or expiration. Leave the field out to use the original layout. Local font licenses ship in `studio-assets`.
+
 ## Visibility and schedules
 
 Expand **Visibility & schedule** on any geofence, connection or participant. For items, use **Visibility, visits & points**. Visibility defaults to everyone. Choose a list of players or hide from everyone. People always see themselves. Combine this with a viewing player's variable, team or a geofence variable. Comparisons are case-sensitive. Missing variables fail every comparison. **Has a value** requires a nonempty value. **At least** and **At most** compare decimal numbers.

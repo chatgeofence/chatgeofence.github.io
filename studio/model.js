@@ -1,3 +1,4 @@
+import { checkAppearance } from './appearance.js'
 import inside from '@turf/boolean-point-in-polygon'
 import { visible, checkVisibility, playerView } from './visibility.js'
 import kinks from '@turf/kinks'
@@ -133,6 +134,7 @@ export function validate(p) {
         (a) => Array.isArray(a) && a.length <= 250,
       ),
   )
+  checkAppearance(p.appearance)
   const ids = new Set()
   for (const e of [...p.zones, ...p.people, ...p.rules]) {
     requireValid(key(e.id) && !ids.has(e.id))

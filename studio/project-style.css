@@ -1,0 +1,229 @@
+@font-face {
+  font-family: Fredoka;
+  font-weight: 700;
+  font-display: swap;
+  src: url('@fontsource/fredoka/files/fredoka-latin-700-normal.woff2')
+    format('woff2');
+}
+@font-face {
+  font-family: Bitter;
+  font-weight: 700;
+  font-display: swap;
+  src: url('@fontsource/bitter/files/bitter-latin-700-normal.woff2')
+    format('woff2');
+}
+@font-face {
+  font-family: 'Barlow Condensed';
+  font-weight: 700;
+  font-display: swap;
+  src: url('@fontsource/barlow-condensed/files/barlow-condensed-latin-700-normal.woff2')
+    format('woff2');
+}
+
+.game-heading {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  min-height: 96px;
+  padding: 16px;
+  border-radius: 14px;
+  background: var(--game-background);
+  color: var(--game-color);
+  box-shadow: inset 0 -4px var(--game-accent);
+  overflow-wrap: anywhere;
+}
+.game-heading img,
+.project-logo {
+  object-fit: contain;
+  flex: none;
+}
+.game-heading strong,
+.player .game-heading h1 {
+  min-width: 0;
+  margin: 0;
+  font-family: var(--game-font);
+  font-size: var(--game-size);
+  font-weight: 700;
+  letter-spacing: -0.025em;
+  line-height: 1.12;
+}
+.style-form {
+  display: flex;
+  flex-direction: column;
+  gap: 15px;
+}
+.sheet:has(.style-form) {
+  width: min(455px, 94vw);
+}
+.plain-preview {
+  display: block;
+  font-size: 26px;
+  letter-spacing: -0.047em;
+  padding: 16px 0;
+}
+.style-preview {
+  max-height: 30dvh;
+  overflow: auto;
+  position: sticky;
+  top: 0;
+  z-index: 1;
+  background: white;
+  padding-block: 3px;
+}
+.type-pair,
+.style-colors {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 12px;
+}
+.type-pair label,
+.style-colors label {
+  min-width: 0;
+}
+.type-pair select {
+  font-size: 14px;
+}
+.type-pair label > span {
+  display: flex;
+  justify-content: space-between;
+}
+.size-value {
+  color: var(--accent);
+}
+.style-form input[type='range'] {
+  accent-color: var(--accent);
+  margin: 0;
+  padding: 0;
+  height: 39px;
+  cursor: pointer;
+}
+.style-colors {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+.swatch-field {
+  position: relative;
+  height: 40px;
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  font-size: 12px;
+  font-weight: 500;
+  padding: 6px 7px;
+  border: 1px solid #cdd8dd;
+  border-radius: 8px;
+  cursor: pointer;
+}
+.swatch-field input[type='color'] {
+  appearance: none;
+  width: 23px;
+  height: 23px;
+  padding: 0;
+  border: 0;
+  background: transparent;
+  cursor: pointer;
+}
+.swatch-field input::-webkit-color-swatch-wrapper {
+  padding: 0;
+}
+.swatch-field input::-webkit-color-swatch {
+  border-radius: 5px;
+  border: 1px solid #0001;
+}
+.swatch-field input::-moz-color-swatch {
+  border-radius: 5px;
+  border: 1px solid #0001;
+}
+.style-form .contrast-warning {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+.contrast-warning small,
+.sheet .style-form p.error {
+  color: #a43823;
+}
+.style-logo {
+  display: grid;
+  gap: 8px;
+  border-block: 1px solid var(--border);
+  padding: 14px 0;
+}
+.style-form > small:last-child {
+  text-align: center;
+}
+.sim .game-heading {
+  padding: 12px;
+  gap: 9px;
+  min-height: 64px;
+}
+.sim .game-heading img {
+  width: 42px;
+  height: 42px;
+}
+.sim .game-heading strong {
+  font-size: min(var(--game-size), 26px);
+}
+.player.styled-player {
+  background: color-mix(in srgb, var(--game-background) 60%, #f3f7f7);
+}
+.player.styled-player .game-heading {
+  margin: 14px 0 10px;
+}
+.player.styled-player article button.primary {
+  background: var(--game-accent);
+  color: var(--game-ink);
+}
+.player.styled-player article button.primary:hover {
+  filter: brightness(0.94);
+}
+.player.styled-player article > button.secondary,
+.styled-player .leave-note > button {
+  border-color: var(--game-accent);
+}
+.styled-player .event {
+  border-left-color: var(--game-accent);
+}
+.styled-player article h2 svg {
+  color: color-mix(in srgb, var(--game-accent) 67%, #172c38);
+}
+@media (max-width: 420px) {
+  .type-pair {
+    grid-template-columns: 1.1fr 1fr;
+  }
+  .swatch-field {
+    font-size: 11px;
+    padding: 4px;
+    gap: 4px;
+  }
+  .style-form {
+    gap: 12px;
+  }
+  .style-logo .row button {
+    padding-inline: 6px;
+  }
+  .style-form select {
+    font-size: 16px;
+  }
+  .game-heading {
+    gap: 10px;
+    padding: 12px;
+  }
+  .game-heading img {
+    width: 54px;
+    height: 54px;
+  }
+}
+@media (max-width: 360px) {
+  .swatch-field span {
+    display: none;
+  }
+  .swatch-field input[type='color'] {
+    width: 100%;
+  }
+}
+@media (max-height: 560px) {
+  .style-preview {
+    position: static;
+  }
+}
