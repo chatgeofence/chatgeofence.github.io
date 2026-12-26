@@ -16,3 +16,7 @@ require_current_password = true
 [auth.hook.before_user_created]
 enabled = true
 uri = "pg-functions://postgres/public/check_studio_name"
+
+# Public Studio search. Handler enforces origins, bounded requests and shared quotas.
+[functions.zone-address]
+verify_jwt = false

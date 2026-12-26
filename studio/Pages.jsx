@@ -96,17 +96,21 @@ export function RouteArt() {
     </svg>
   )
 }
-export function Welcome({ start, example, close, locate }) {
+export function Welcome({ start, example, close, locate, address }) {
   return (
     <section className="welcome floating" aria-label="Getting started">
       <button title="Hide introduction" onClick={close} className="dismiss">
         <X />
       </button>
       <RouteArt />
-      <h1>Draw your first geofence</h1>
+      <h1>Create your first geofence</h1>
       <p>
-        Start with this blank map. Mark the corners of a place, then connect it
-        to another zone to create a rule.
+        Mark the corners on the map or{' '}
+        <button className="address-link" onClick={address}>
+          add by address
+        </button>
+        .<br />
+        Connect two zones to create a rule.
       </p>
       <div className="startbuttons">
         <button className="primary" onClick={start}>
@@ -156,12 +160,12 @@ const steps = [
   [
     MapPinned,
     'Pick a place',
-    'Open Studio to start on a blank map. Zoom and drag to your location, or choose Use my location to center the map once. The crosshair also accepts latitude, longitude.',
+    'Open Studio to start on a blank map. Zoom and drag to your location, or choose Use my location to center the map once. Address also accepts latitude, longitude. Choose Center map only to go there without adding a zone.',
   ],
   [
     Pentagon,
-    'Draw two geofences',
-    'Choose Draw zone and click three or more corners around your first stop. Close the shape by clicking its first corner or Finish. Name it Garage and save. Repeat for Firehouse. Drag a white corner to adjust a boundary.',
+    'Create two geofences',
+    'Choose Address to look up a street address, select a shape and size, and check the preview. Addresses can land near the curb. Tap the preview to adjust the center if needed. Name the zone Garage and choose Add geofence. To draw by hand instead, choose Draw zone and click three or more corners around your first stop. Close the shape by clicking its first corner or Finish. Name it Garage and save. Use either method again for Firehouse. Click a zone to use Move by address, or drag a white corner to adjust its boundary.',
   ],
   [
     Spline,

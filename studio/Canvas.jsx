@@ -40,6 +40,7 @@ export function MapCanvas({
   focus,
   notify,
   readOnly = false,
+  preview = false,
   locate,
 }) {
   const el = useRef(),
@@ -61,19 +62,21 @@ export function MapCanvas({
     const small = el.current.clientWidth < 640
     const sidebar = !!sim && !small && el.current.clientWidth > 815
     map.current.fitBounds(bounds, {
-      padding: readOnly
-        ? { left: 43, right: 81, top: 36, bottom: 68 }
-        : {
-            left: small ? 42 : 115,
-            right: small ? 60 : sidebar ? 310 : 115,
-            top: small ? 63 : 95,
-            bottom: small
-              ? sim
-                ? Math.round(el.current.clientHeight * 0.32)
-                : 120
-              : 143,
-          },
-      maxZoom: 17,
+      padding: preview
+        ? { left: 46, right: 58, top: 22, bottom: 43 }
+        : readOnly
+          ? { left: 43, right: 81, top: 36, bottom: 68 }
+          : {
+              left: small ? 42 : 115,
+              right: small ? 60 : sidebar ? 310 : 115,
+              top: small ? 63 : 95,
+              bottom: small
+                ? sim
+                  ? Math.round(el.current.clientHeight * 0.32)
+                  : 120
+                : 143,
+            },
+      maxZoom: preview ? 20 : 17,
       duration: 0,
     })
   }
@@ -118,10 +121,25 @@ export function MapCanvas({
     fit()
   }, [fitId, !!sim])
   useEffect(() => {
-    if (focus)
+    if (focus?.points) {
+      const bounds = [Math.min, Math.max].map((fn) =>
+        [0, 1].map((i) => fn(...focus.points.map((pt) => pt[i]))),
+      )
+      const margin = Math.min(140, Math.round(el.current.clientWidth * 0.14))
+      map.current.fitBounds(bounds, {
+        padding: {
+          top: 60,
+          right: Math.max(64, margin),
+          bottom: 112,
+          left: margin,
+        },
+        maxZoom: 19,
+        duration: 0,
+      })
+    } else if (focus)
       map.current.easeTo({
         center: focus.at,
-        zoom: Math.max(15, map.current.getZoom()),
+        zoom: focus.zoom ?? Math.max(15, map.current.getZoom()),
         duration: 420,
       })
   }, [focus])
@@ -265,6 +283,18 @@ export function MapCanvas({
             const [x, pointY] = zoneAt(z.id),
               y = readOnly ? pointY - 23 : pointY,
               w = Math.min(172, 50 + z.name.length * 7.2)
+            if (preview)
+              return (
+                <circle
+                  key={z.id}
+                  cx={x}
+                  cy={pointY}
+                  r="5"
+                  stroke="white"
+                  strokeWidth="2"
+                  fill={z.color}
+                />
+              )
             return (
               <g key={z.id}>
                 <g
@@ -389,13 +419,21 @@ export function MapCanvas({
         </svg>
       )}
       <div className="mapbuttons floating">
-        <button title="Zoom in" onClick={() => map.current.zoomIn()}>
+        <button
+          type="button"
+          title="Zoom in"
+          onClick={() => map.current.zoomIn()}
+        >
           <Plus />
         </button>
-        <button title="Zoom out" onClick={() => map.current.zoomOut()}>
+        <button
+          type="button"
+          title="Zoom out"
+          onClick={() => map.current.zoomOut()}
+        >
           <Minus />
         </button>
-        <button title="Fit all locations" onClick={fit}>
+        <button type="button" title="Fit all locations" onClick={fit}>
           <Scan />
         </button>
         {locate && (

@@ -1,10 +1,22 @@
 import test from 'node:test'
+import {
+  presetPoints,
+  coordinates,
+  widths,
+  shapes,
+} from '../studio/zoneGeometry.js'
+import {
+  parseCensus,
+  parsePhoton,
+  searchURL,
+} from '../supabase/functions/zone-address/providers.js'
 import assert from 'node:assert/strict'
 import {
   demo,
   move,
   center,
   validate,
+  contains,
   checkShape,
   blank,
 } from '../studio/model.js'
@@ -85,4 +97,70 @@ test('a second participant can use the shared code, but only after the first vis
   )
   p.rules[1].requires = '__proto__'
   assert.throws(() => validate(p))
+})
+test('address presets have a predictable footprint at different latitudes', () => {
+  for (const latitude of [0, 30, 65, -47]) {
+    const at = [-97.7, latitude]
+    for (const shape of Object.keys(shapes)) {
+      for (const n of widths) {
+        const points = presetPoints(at, shape, n)
+        const project = demo()
+        project.zones[0].points = points
+        const z = validate(JSON.parse(JSON.stringify(project))).zones[0]
+        assert.equal(z.points.length, shape === 'circle' ? 32 : 4)
+        assert.ok(center(z).every((v, i) => Math.abs(v - at[i]) < 1e-8))
+        assert.ok(contains(z, at))
+        const span = (i) =>
+          Math.max(...points.map((p) => p[i])) -
+          Math.min(...points.map((p) => p[i]))
+        const width =
+          (span(0) * 111320 * Math.cos((latitude * Math.PI) / 180)) / 0.3048
+        const length = (span(1) * 111320) / 0.3048
+        assert.ok(Math.abs(width / n - (shape === 'tall' ? 0.5 : 1)) < 0.008)
+        assert.ok(Math.abs(length / n - (shape === 'wide' ? 0.5 : 1)) < 0.008)
+      }
+    }
+  }
+})
+test('coordinate entry and moving outlines keep longitude and latitude in the right order', () => {
+  assert.deepEqual(coordinates('30.1, -97.234'), [-97.234, 30.1])
+  assert.equal(coordinates('301 W 2nd St, Austin, TX'), null)
+  assert.throws(() => coordinates('89, -97'))
+  assert.throws(() => presetPoints([180, 2], 'circle', 100))
+  assert.throws(() => presetPoints([0, 0], 'square', 0))
+  const z = demo().zones[0],
+    at = [-77.2, 45]
+  const next = { points: presetPoints(at, 'keep', 0, z) }
+  assert.ok(center(next).every((x, i) => Math.abs(x - at[i]) < 1e-7))
+  assert.equal(next.points.length, z.points.length)
+  assert.ok(contains(next, at))
+})
+test('search results discard incomplete coordinates and unrelated house numbers', () => {
+  const url = searchURL('census', '301 W 2nd St, Austin, TX, USA')
+  assert.equal(url.searchParams.get('address'), '301 W 2nd St, Austin, TX')
+  const found = parseCensus({
+    result: {
+      addressMatches: [
+        { matchedAddress: 'Austin', coordinates: { x: 1, y: null } },
+        { matchedAddress: 'Austin', coordinates: { x: -97, y: 30 } },
+      ],
+    },
+  })
+  assert.deepEqual(found, [
+    { label: 'Austin', at: [-97, 30], approximate: true },
+  ])
+  const item = {
+    properties: {
+      type: 'house',
+      name: 'A',
+      housenumber: '301',
+      street: 'West 2nd Street',
+    },
+    geometry: { type: 'Point', coordinates: [-97, 30] },
+  }
+  assert.equal(
+    parsePhoton({ features: [item, item] }, '301 W 2nd St').length,
+    1,
+  )
+  assert.equal(parsePhoton({ features: [item] }, '303 W 2nd St').length, 0)
 })

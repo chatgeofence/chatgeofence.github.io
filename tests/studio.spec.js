@@ -132,3 +132,132 @@ test('bad invitation does not start location or load another project', async ({
   await expect(page.locator('.app')).toHaveCount(0)
   await expect(page.getByText('Start location')).toHaveCount(0)
 })
+
+const draft = (page) =>
+  page.evaluate(() => JSON.parse(localStorage.getItem('geofence.studio.v1')))
+const button = (page, name) => page.getByRole('button', { name, exact: true })
+
+test('address search is explicit, preview is reversible and a preset needs no drawing', async ({
+  page,
+}) => {
+  let requests = 0
+  await page.route('**/functions/v1/zone-address', (route) => {
+    if (route.request().method() === 'OPTIONS')
+      return route.fulfill({
+        status: 204,
+        headers: {
+          'access-control-allow-origin': '*',
+          'access-control-allow-headers': '*',
+        },
+      })
+    requests++
+    const query = route.request().postDataJSON().address
+    return route.fulfill({
+      headers: { 'access-control-allow-origin': '*' },
+      json: {
+        source: 'census',
+        matches:
+          query === 'unknown'
+            ? []
+            : [
+                {
+                  label: 'Austin City Hall',
+                  at: [-97.74666, 30.26496],
+                  approximate: true,
+                },
+                {
+                  label: 'West Avenue',
+                  at: [-97.75, 30.27],
+                  approximate: true,
+                },
+              ],
+      },
+    })
+  })
+  await page.goto('/')
+  await button(page, 'add by address').click()
+  const search = page.getByLabel('Street address or place')
+  await search.fill('unknown')
+  expect(requests).toBe(0)
+  await search.press('Enter')
+  await expect(page.getByRole('alert')).toContainText('No matching')
+  await search.fill('301 W 2nd Street, Austin, TX')
+  await button(page, 'Search').click()
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('Choose a match').selectOption('1')
+  await dialog.getByLabel('Shape').selectOption('wide')
+  await dialog.getByLabel('Size').selectOption('500')
+  await dialog.getByLabel('Zone name').fill('Checkpoint')
+  await dialog.getByTitle('Zoom in').click()
+  await dialog.getByTitle('Fit all locations').click()
+  await dialog.locator('.mapbase canvas').click({ position: { x: 113, y: 76 } })
+  await button(page, 'Reset center').click()
+  expect((await draft(page)).zones).toHaveLength(0)
+  await expect(dialog.locator('polygon')).toHaveCount(1)
+  await button(page, 'Add geofence').click()
+  await expect(dialog).toHaveCount(0)
+  await expect(page.locator('.groups')).toContainText('Checkpoint')
+  const z = (await draft(page)).zones[0]
+  expect(z.points).toHaveLength(4)
+  expect((z.points[0][0] + z.points[2][0]) / 2).toBeCloseTo(-97.75, 6)
+  expect((z.points[0][1] + z.points[2][1]) / 2).toBeCloseTo(30.27, 6)
+  expect(JSON.stringify(z)).not.toContain('West Avenue')
+  await page.getByTitle('Undo').first().click()
+  await expect(page.locator('.welcome')).toBeVisible()
+  await page.getByTitle('Redo').first().click()
+  await page.reload()
+  await expect(page.locator('.groups')).toContainText('Checkpoint')
+  expect(requests).toBe(2)
+})
+
+test('moving by address preserves the outline, variables and connections', async ({
+  page,
+}) => {
+  await page.goto('/')
+  await button(page, 'Try demo').click()
+  await page.locator('.groups .entity').first().click()
+  const original = await draft(page)
+  await button(page, 'Move by address').click()
+  const lookup = page.getByLabel('Street address or place')
+  await lookup.fill('33.2, -96.2')
+  await lookup.press('Enter')
+  await expect(
+    page.getByRole('combobox', { name: 'Shape', exact: true }),
+  ).toHaveValue('keep')
+  await page.keyboard.press('Escape')
+  await expect(page.locator('.inspector')).toBeVisible()
+  expect(await draft(page)).toEqual(original)
+  await button(page, 'Move by address').click()
+  await lookup.fill('33.2, -96.2')
+  await lookup.press('Enter')
+  await button(page, 'Save and move').click()
+  const changed = await draft(page)
+  expect(changed.zones[0].points).toHaveLength(original.zones[0].points.length)
+  expect(changed.zones[0].points[0][0]).toBeCloseTo(-96.2, 2)
+  changed.zones[0].points = original.zones[0].points
+  expect(changed).toEqual(original)
+})
+test('phone users can center the map or add a circle locally from coordinates', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 360, height: 750 })
+  let searches = 0
+  page.on('request', (r) => {
+    if (r.url().includes('zone-address') || r.url().includes('photon.komoot'))
+      searches++
+  })
+  await page.goto('/')
+  for (const action of ['Center map only', 'Add geofence']) {
+    await button(page, 'Address').click()
+    const field = page.getByLabel('Street address or place')
+    await field.fill('30.26496, -97.74666')
+    await field.press('Enter')
+    await button(page, action).click()
+    await expect(page.locator('dialog')).toHaveCount(0)
+    expect((await draft(page)).zones).toHaveLength(
+      action === 'Center map only' ? 0 : 1,
+    )
+  }
+  expect((await draft(page)).zones[0].points).toHaveLength(32)
+  expect(searches).toBe(0)
+})

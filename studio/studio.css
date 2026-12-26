@@ -783,3 +783,146 @@ a.solid:hover {
     top: 40%;
   }
 }
+.welcome .address-link {
+  padding: 0;
+  border: 0;
+  color: var(--accent);
+  font: inherit;
+  font-weight: 650;
+  text-decoration: underline;
+  text-underline-offset: 3px;
+}
+.address-flow .stack {
+  gap: 13px;
+}
+.address-flow .error {
+  font-size: 13px;
+  margin-top: 12px;
+  line-height: 1.5;
+}
+.address-flow small {
+  font-size: 12px;
+}
+.address-match {
+  display: flex;
+  align-items: flex-start;
+  gap: 9px;
+}
+.address-match > svg {
+  color: var(--accent);
+  margin-top: 3px;
+}
+.address-match > div {
+  flex: 1;
+  min-width: 0;
+}
+.address-match strong {
+  display: block;
+  font-size: 14px;
+  line-height: 1.4;
+  overflow-wrap: anywhere;
+}
+.address-match select {
+  margin-bottom: 7px;
+}
+.address-match button {
+  padding: 5px;
+  color: #536a75;
+}
+.address-preview {
+  height: clamp(148px, 26dvh, 214px);
+  border-radius: 11px;
+  overflow: hidden;
+  position: relative;
+  border: 1px solid var(--border);
+}
+.address-preview .mapbuttons {
+  top: 8px;
+  right: 8px;
+  bottom: auto;
+}
+.address-preview .mapbuttons button {
+  height: 30px;
+  width: 30px;
+}
+.address-preview .overlay * {
+  pointer-events: none;
+}
+.address-preview .maplibregl-ctrl-attrib {
+  font-size: 10px;
+  line-height: 13px;
+}
+.address-preview .maplibregl-ctrl-bottom-right .maplibregl-ctrl {
+  margin: 0 5px 3px 0;
+}
+.address-preview .offline {
+  font-size: 11px;
+  left: 6px;
+  max-width: 72%;
+}
+.shape-row,
+.address-actions {
+  display: flex;
+  gap: 10px;
+}
+.shape-row label {
+  flex: 1;
+  min-width: 0;
+}
+.shape-row select,
+.address-match select {
+  min-width: 0;
+  width: 100%;
+  padding: 10px 6px;
+}
+.address-actions button {
+  padding: 10px;
+}
+.address-flow input {
+  font-size: 15px;
+}
+@media (max-width: 780px) {
+  .address-flow input,
+  .address-flow select {
+    font-size: 16px;
+  }
+  .address-flow .stack {
+    gap: 10px;
+  }
+  .address-flow .shape-row select {
+    font-size: 14px;
+  }
+  .app .toolbar button {
+    padding: 8px 7px;
+  }
+}
+@media (max-width: 370px) {
+  .app .toolbar button {
+    padding: 7px 5px;
+    font-size: 10px;
+  }
+  .address-actions {
+    flex-direction: column-reverse;
+  }
+  .shape-row {
+    flex-direction: column;
+  }
+}
+.address-match button.restore {
+  padding: 0 2px;
+  font-size: 12px;
+  color: var(--accent);
+  text-decoration: underline;
+}
+.address-match small {
+  display: block;
+  margin-top: 3px;
+}
+.address-preview .maplibregl-canvas {
+  cursor: crosshair !important;
+}
+@media (max-width: 780px) {
+  .address-flow input {
+    font-size: 16px;
+  }
+}

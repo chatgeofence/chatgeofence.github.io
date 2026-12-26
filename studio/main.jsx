@@ -28,6 +28,7 @@ import {
   Smartphone,
   UserCircle,
   FilePlus2,
+  MapPin,
   Settings2,
 } from 'lucide-react'
 import {
@@ -45,6 +46,7 @@ import {
 } from './model'
 import { MapCanvas, Diagram } from './Canvas'
 import { Brand, Guide, Welcome, Modal } from './Pages'
+import Address from './Address'
 import { Account } from './Account'
 import { Player } from './Player'
 import { db, result } from './cloud'
@@ -62,7 +64,16 @@ function load(storageKey = key, fallback = blank('Untitled project')) {
   }
 }
 const zoneBy = (p, id) => p.zones.find((z) => z.id === id)
-function Inspector({ p, item, kind, save, remove, close, link }) {
+function Inspector({
+  p,
+  item,
+  kind,
+  save,
+  remove,
+  close,
+  link,
+  moveByAddress,
+}) {
   const [data, set] = useState(() => structuredClone(item))
   const [error, report] = useState('')
   const [variable, variableName] = useState('')
@@ -181,6 +192,14 @@ function Inspector({ p, item, kind, save, remove, close, link }) {
           {field('name', 'Name')}
           {kind === 'zones' ? (
             <>
+              <button
+                type="button"
+                className="secondary"
+                onClick={() => moveByAddress({ ...data, points: item.points })}
+              >
+                <MapPin />
+                Move by address
+              </button>
               <div className="colors">
                 {palette.map((c) => (
                   <button
@@ -319,6 +338,7 @@ function App({ user, page }) {
     timer = useRef()
   const [mode, setMode] = useState(null),
     [dismissed, dismiss] = useState(false)
+  const [placement, place] = useState(null)
   const lastKey = useRef(storageKey)
   const p = sim || project
   const isEmpty = !p.zones.length && !p.people.length
@@ -381,6 +401,7 @@ function App({ user, page }) {
       dismiss(false)
       pan(null)
       fit((v) => v + 1)
+      place(null)
       if (!user) setMode(null)
       return
     }
@@ -561,7 +582,7 @@ function App({ user, page }) {
   }
   useEffect(() => {
     function keydown(e) {
-      if (mode || page !== 'studio' || e.defaultPrevented) return
+      if (mode || placement || page !== 'studio' || e.defaultPrevented) return
       if (e.key === 'Escape') reset()
       if (e.target.closest('input, select, textarea') || sim) return
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
@@ -582,6 +603,7 @@ function App({ user, page }) {
   const tools = [
     ['select', MousePointer2, 'Select'],
     ['draw', Pentagon, 'Draw zone'],
+    ['address', MapPin, 'Address'],
     ['link', Spline, 'Connect'],
     ['person', UserRound, 'Participant'],
   ]
@@ -590,7 +612,31 @@ function App({ user, page }) {
     ['people', 'Participants', 'person'],
     ['rules', 'Connections', 'link'],
   ]
+  const nextColor = palette[p.zones.length % palette.length]
+  function placeAt({ at, points, name }) {
+    const existing = placement.existing
+    if (points) {
+      const changed = existing
+        ? { ...existing, name, points }
+        : zone(name, points, nextColor)
+      const zones = existing
+        ? project.zones.map((z) => (z.id === changed.id ? changed : z))
+        : [...project.zones, changed]
+      commit({ ...project, zones })
+    }
+    place(null)
+    reset()
+    if (!points) dismiss(true)
+    changeView('map')
+    pan({ at, points, zoom: 17 })
+  }
   function activate(t) {
+    if (t === 'address') {
+      if (p.zones.length >= 250)
+        return notify('This draft has reached the geofence limit.')
+      place({})
+      return
+    }
     if (t === 'link' && p.zones.length < 2)
       return notify('Draw two geofences before connecting them.')
     changeView('map')
@@ -600,6 +646,17 @@ function App({ user, page }) {
     return <Guide contact={page === 'contact'} example={example} />
   return (
     <div className="app">
+      {placement && (
+        <Address
+          existing={placement.existing}
+          initialName={
+            placement.existing?.name ?? 'Zone ' + (p.zones.length + 1)
+          }
+          color={placement.existing?.color ?? nextColor}
+          complete={placeAt}
+          close={() => place(null)}
+        />
+      )}
       {mode === 'new' ? (
         <Modal title="New project" close={() => setMode(null)}>
           <form
@@ -925,6 +982,7 @@ function App({ user, page }) {
           {welcome && (
             <Welcome
               start={() => activate('draw')}
+              address={() => activate('address')}
               example={example}
               close={() => dismiss(true)}
               locate={locate}
@@ -986,6 +1044,7 @@ function App({ user, page }) {
               <Inspector
                 key={item.id}
                 {...{ p, item, kind, save, remove, link }}
+                moveByAddress={(existing) => place({ existing })}
                 close={() => reset()}
               />
             )
