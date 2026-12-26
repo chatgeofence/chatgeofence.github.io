@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react'
 import { LocateFixed, Pause, Clock, Activity, LockKeyhole } from 'lucide-react'
 import { Brand } from './Pages'
+import { Discoveries, LeaveNote } from './Items'
 import { db, result } from './cloud'
 import { MapCanvas } from './Canvas'
 import { contains, palette, checkShape, center } from './model'
@@ -34,7 +35,7 @@ export function Player({ ticket }) {
     [hint, say] = useState(''),
     [focus, pan] = useState(null)
   const queue = useRef(null),
-    lastSent = useRef(null),
+    confirmed = useRef(null),
     poll = useRef(null)
   useEffect(() => {
     let closed = false,
@@ -51,7 +52,11 @@ export function Player({ ticket }) {
       const sample = queue.current
       try {
         const raw = await result(
-          db.rpc('walk_step', { ticket, inside_ids: sample, known: revision }),
+          db.rpc('walk_step', {
+            ticket,
+            inside_ids: sample,
+            known: sample === confirmed.current ? revision : null,
+          }),
         )
         if (raw.unchanged) {
           if (!closed) fail('')
@@ -60,11 +65,8 @@ export function Player({ ticket }) {
         const data = checked(raw)
         revision = data.revision
         if (closed) return
-        if (sample !== null) {
-          lastSent.current = JSON.stringify(sample)
-          if (sample === queue.current) queue.current = null
-        }
-        set(data)
+        confirmed.current = sample
+        set({ ...data, sample })
         fail('')
       } catch (e) {
         if (closed) return
@@ -77,6 +79,7 @@ export function Player({ ticket }) {
           fail('Can’t refresh the walk test. Check your connection. Retrying…')
       } finally {
         busy = false
+        if (queue.current !== sample && queue.current !== null) sync()
       }
     }
     const visible = () => {
@@ -112,6 +115,8 @@ export function Player({ ticket }) {
         if (stopped || document.hidden || !zones.current) return
         const at = [coords.longitude, coords.latitude]
         if (coords.accuracy > 60 || Math.abs(at[1]) > 85) {
+          queue.current = null
+          place(null)
           say('Waiting for a more precise location. Try moving outdoors.')
           return
         }
@@ -120,13 +125,14 @@ export function Player({ ticket }) {
         const ids = zones.current
           .filter((z) => contains(z, at))
           .map((z) => z.id)
-        if (queue.current === null && JSON.stringify(ids) === lastSent.current)
-          return
+        if (JSON.stringify(queue.current) === JSON.stringify(ids)) return
         queue.current = ids
         poll.current()
       },
       (e) => {
         if (stopped) return
+        queue.current = null
+        place(null)
         say(
           e.code === 1
             ? 'Location blocked. Allow location for this site in your browser to start.'
@@ -140,13 +146,18 @@ export function Player({ ticket }) {
       stopped = true
       navigator.geolocation.clearWatch(id)
       queue.current = null
-      lastSent.current = null
+      confirmed.current = null
     }
   }, [active])
   const here =
-    position && walk
-      ? walk.zones.filter((z) => contains(z, position)).map((z) => z.name)
-      : []
+    position && walk ? walk.zones.filter((z) => contains(z, position)) : []
+  const current =
+    active &&
+    position &&
+    !error &&
+    walk?.sample &&
+    walk.sample === queue.current
+  const openZones = here.filter((z) => z.active)
   return (
     <div className="player">
       <header>
@@ -218,7 +229,7 @@ export function Player({ ticket }) {
           <p>
             {active
               ? here.length
-                ? 'Inside ' + here.join(', ')
+                ? 'Inside ' + here.map((z) => z.name).join(', ')
                 : position
                   ? 'Outside the zones'
                   : 'Finding your location…'
@@ -243,6 +254,25 @@ export function Player({ ticket }) {
             <p className="error" role="alert">
               {error}
             </p>
+          )}
+          {current && (
+            <>
+              <Discoveries
+                items={walk.items || []}
+                score={walk.score}
+                zones={walk.zones}
+                ticket={ticket}
+              />
+              {openZones.length > 0 && walk.peers?.length > 0 && (
+                <LeaveNote
+                  key={openZones.map((z) => z.id).join(',')}
+                  walk={walk}
+                  here={openZones}
+                  ticket={ticket}
+                  refresh={() => poll.current()}
+                />
+              )}
+            </>
           )}
           <h2>
             <Activity />

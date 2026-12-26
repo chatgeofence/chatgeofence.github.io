@@ -261,3 +261,52 @@ test('phone users can center the map or add a circle locally from coordinates', 
   expect((await draft(page)).zones[0].points).toHaveLength(32)
   expect(searches).toBe(0)
 })
+
+test('items stay in the zone editor and respect personal prerequisites in simulation', async ({
+  page,
+}) => {
+  await page.goto('/')
+  const click = (name) =>
+    page.getByRole('button', { name, exact: true }).click()
+  await click('Try demo')
+  await click('Firehouse')
+  await click('Items & notes')
+  const dialog = page.locator('dialog')
+  await dialog.getByLabel('Quick note').fill('Under the stair')
+  await dialog.getByText('Visibility, visits & points').click()
+  await dialog.getByLabel('Visible to').selectOption('some')
+  await click('Add item')
+  await expect(dialog.getByRole('alert')).toContainText(
+    'at least one participant',
+  )
+  await dialog.getByLabel('Courier').check()
+  await dialog.getByLabel('Garage').check()
+  await dialog.getByLabel('Points per participant').fill('12')
+  await click('Add item')
+  await expect(dialog.locator('.zone-item')).toContainText('Courier')
+  await page.getByTitle('Edit item').click()
+  await dialog.getByLabel('Quick note').fill('Under the stairs')
+  await click('Save item')
+  await expect(dialog.locator('.zone-item')).toContainText('Under the stairs')
+  await page.keyboard.press('Escape')
+  await click('Save changes')
+  await page.reload()
+  await click('Simulate')
+  const land = async (name) => {
+    const box = await page
+      .locator('svg.overlay text')
+      .filter({ hasText: name })
+      .boundingBox()
+    await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
+  }
+  const sim = page.locator('.sim')
+  await land('Firehouse')
+  await expect(sim).not.toContainText('Under the stairs')
+  await land('Garage')
+  await land('Firehouse')
+  await expect(sim).toContainText('Under the stairs')
+  await expect(sim).toContainText('12 points earned')
+  await sim.getByLabel('Test participant').selectOption({ label: 'Agent' })
+  await expect(sim).not.toContainText('Under the stairs')
+  await expect(sim).not.toContainText('points earned')
+})

@@ -9,6 +9,7 @@ import {
   Mail,
   Pentagon,
   UsersRound,
+  StickyNote,
   Spline,
   Play,
   Cloud,
@@ -178,19 +179,24 @@ const steps = [
     'Select Participant and place the marker outside both zones. Name it Courier and save. Add a second participant called Agent if you want to test with two phones. Use nicknames, since participants can see activity.',
   ],
   [
+    StickyNote,
+    'Leave a clue in Firehouse',
+    'Select Firehouse → Items & notes. Write a quick note or add an HTTPS link. Sign in to attach a file under 500 KB. Open Visibility, visits & points, choose Selected participants and check Courier. Require a visit to Garage and set 10 points. Choose Add item. The clue saves immediately. Use the pencil to edit it.',
+  ],
+  [
     Play,
     'Test the rule',
-    'Choose Simulate. Select Courier and click inside Garage. Your message appears in Activity. Moving within Garage won’t repeat it. Leave and re-enter to trigger it again. Stop returns you to your original draft.',
+    'Choose Simulate. Select Courier and click inside Garage. Your message appears in Activity. Move Courier to Firehouse to see the clue and earn 10 points. Returning won’t score twice. Try Agent to check that the clue stays hidden. Stop returns you to your original draft.',
   ],
   [
     Cloud,
     'Keep a copy',
-    'Your working draft stays in this browser. Export JSON for a portable backup or sign in and choose My projects → Save a copy. Choose Open beside a saved version to edit it. Each save creates a new copy.',
+    'Your working draft stays in this browser. Export JSON for a portable backup or sign in and choose My projects → Save a copy. Choose Open beside a saved version to edit it. Each save creates a new copy. JSON includes all your notes and links. Files stay in your account under Attach file → My files. Deleting a file there affects every copy that uses it.',
   ],
   [
     Smartphone,
     'Try a walk test',
-    'Sign in, then choose Test on phones and create a test. Give each person their own QR code or link. Open it on a phone, start location and keep the page visible. Each person sees the same activity. End the test to revoke links, or let it expire after 24 hours.',
+    'Sign in, then choose Test on phones and create a test. Give each person their own QR code or link. Open it on a phone, start location and keep the page visible. Inside an active zone, tap Leave a note to post a note or link. Choose who can see it and which places they must have visited. Everyone sees shared activity. Player notes and scores last for this walk. End the test to revoke links, or let it expire after 24 hours.',
   ],
 ]
 export function Guide({ contact, example }) {
@@ -306,11 +312,14 @@ export function Guide({ contact, example }) {
             <h2>What gets shared?</h2>
             <p>
               The map uses OpenFreeMap tiles. During walk tests, phones check
-              GPS on the device. Supabase receives zone membership, not GPS
-              coordinates. Anyone with a role link can act as that participant
-              and see zone boundaries, names, messages, copied values and shared
-              activity. Use sample data. Keep links private and use this for
-              informal testing only.
+              GPS on the device. Supabase receives zone IDs, visit history,
+              notes and scores. Your GPS coordinates stay on your device. Anyone
+              with a role link can act as that participant and see zone
+              boundaries, names, messages, copied values and shared activity.
+              Items are filtered by role and reported visits. The organizer can
+              open any role link. Use sample data, keep links and exports
+              private, and only open attachments from people you trust. Walk
+              tests cannot verify someone’s physical presence.
             </p>
             <a href="#contact">
               Contact Charles <ArrowRight />

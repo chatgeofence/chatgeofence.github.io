@@ -236,10 +236,10 @@ export function Account({
           {mode === 'walks' ? (
             <>
               <p>
-                Create a 24-hour test of this version. Each role gets a private
-                link. Anyone with it can act as that person and see the shared
-                activity, messages, copied variables and zone boundaries. Use
-                nicknames and sample data.
+                Create a 24-hour test of this version. Anyone with a role link
+                can play as that person and unlock their items. Participants see
+                role names, shared activity, messages, copied values and zone
+                boundaries. Use nicknames and sample data.
               </p>
               <button
                 className="primary"

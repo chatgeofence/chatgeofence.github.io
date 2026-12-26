@@ -28,19 +28,35 @@ Apply the address budget migration before deploying `zone-address` with the Supa
 - Supabase Auth uses username and password. The email field holds a non-deliverable username alias under studio.invalid. An Auth hook enforces the format at registration. Password changes require the current password. No recovery email is available. Use a password manager.
 - **My projects → Save a copy** creates a private snapshot. Open a copy to edit it locally. Each account can store 100 copies of up to 3 MB each. A save is explicit, so edits never overwrite previous versions. Project access uses row-level security.
 
+## Items and notes
+
+Select a geofence and choose **Items & notes**. The quick note, HTTPS link and attachment can each stand alone or appear together. **Add item** updates the local draft immediately. Use **My projects** to save a cloud copy. Use the pencil to edit a saved item. The editor allows 25 items per zone and 250 per project.
+
+**Visibility, visits & points** starts with everyone in the active zone. Choose any combination of participant roles and other geofences. Each participant must have visited all selected zones during the current simulation or walk. Points (0–9,999 per item) are credited automatically the first time the item appears for that role. Simulate uses its own temporary scores and visit history. Restart clears them. An item that references a participant or prerequisite must be updated before you can delete that participant or zone.
+
+Anyone with an active walk invitation can use **Leave a note** inside an active zone. Choose a zone if several overlap. Notes and links can use the same visibility and visit settings. Each role can post 20 notes, with a limit of 100 per walk. These disappear when the walk ends. Only project authors can attach files or set rewards.
+
+Visibility applies to the Player. Organizers have all role links. Project JSON and cloud snapshots contain all author notes, links, visibility settings and file references. Keep these private. Files stay in the signed-in author's account. Removing an item keeps the attachment for old copies. **Attach file → My files** reuses or permanently deletes it across copies and walks. Only open files and links from trusted people.
+
+### Supabase setup for attachments
+
+Create the private Storage bucket `zone-items` through the Storage API with `public: false`, `fileSizeLimit: 499999` and `allowedMimeTypes` set to `image/png`, `image/jpeg`, `image/webp`, `application/pdf`, `text/plain` and `audio/mpeg`. Apply the SQL migrations and deploy the `zone-file` Edge Function. Uploads are nonempty and smaller than 500,000 bytes. The bucket permits up to 100 files per account. Storage RLS limits direct reads, inserts and deletes to the author's folder.
+
+The server filters each role's view, checks for a recent report of active zone membership and awards points inside the walk lock. Item contents stay out of shared activity. The Player sends its last accepted zone IDs on visible location polls, and downloads require another access check. The Edge Function uses its service credential only on the server. Keep the private schema out of the Data API. The server trusts the phone's membership report. Do not use this for sensitive materials or valuable prizes.
+
 ## Walk tests
 
 **Test on phones → Create walk test** creates a 24-hour version with distinct QR codes and links for up to 24 participants, 100 zones and 250 rules, within 500 KB. Use one phone per role. A link grants control of that role. Keep links private. No player account is required. Use **End test** to revoke links. Expired runs are inaccessible immediately and cleared by the hourly database job.
 
 Phones check GPS locally after permission. The first fix counts as entry into any occupied active zones. Stop location, hiding the page and closing it stop observation. The browser reports occupied zone IDs. It does not send device coordinates to Supabase. The map requests OpenFreeMap tiles for the visible area. Location is approximate and a client can misreport membership. Do not use this for access control, safety or proof of attendance.
 
-The server serializes moves per run and shares the last 30 activity entries. Players see zone geometry, nicknames in activity, messages and copied variable values. Never put secrets or sensitive data in the project. The player polls every five seconds while visible and checks for updates on zone transitions. Edits to the original project do not change a running test.
+The server serializes moves per run and shares the last 30 activity entries. Players see zone geometry, nicknames in activity, messages and copied variable values. Never put secrets or sensitive data in the project. The player polls every five seconds while visible and also reports zone transitions immediately. Edits to the original project do not change a running test.
 
 ## Development
 
 Use Node 24 and npm. Run `npm ci` and `npm run dev`. Edit `studio/`. The JSON model in `studio/model.js` uses open rings of longitude/latitude pairs. Rules apply in array order on boundary changes in active zones. Keep the simulation and the SQL runtime aligned when adding actions.
 
-Run `npm test` for model checks. For browser tests run `npx playwright install chromium`, `npm run build` and `npm run e2e`. Set STUDIO_CHROME to a compatible Chromium executable if needed. The optional `node tests/live.mjs` test creates two real, disposable Auth accounts on the configured project and prints their IDs for cleanup. Run it only against a project you administer. It tests sign-in, data isolation, shared state and revocation.
+Run `npm test` for model checks. For browser tests run `npx playwright install chromium`, `npm run build` and `npm run e2e`. Set STUDIO_CHROME to a compatible Chromium executable if needed. The optional `node tests/live.mjs` test creates two real, disposable Auth accounts on the configured project and prints their IDs for cleanup. Run it only against a project you administer. It tests sign-in, data isolation, shared state, file size boundaries, role visibility, downloads, scoring and revocation.
 
 GitHub Pages serves main from the repository root. Run `npm run stage` before committing to regenerate index.html and studio-assets. Keep CNAME and .nojekyll. The publishable key in studio/cloud.js is public by design. Never commit server keys, passwords or local CLI state.
 

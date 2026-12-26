@@ -19,6 +19,8 @@ import {
   contains,
   checkShape,
   blank,
+  simulation,
+  availableItems,
 } from '../studio/model.js'
 
 test('project survives JSON round trip', () => {
@@ -163,4 +165,74 @@ test('search results discard incomplete coordinates and unrelated house numbers'
     1,
   )
   assert.equal(parsePhoton({ features: [item] }, '303 W 2nd St').length, 0)
+})
+
+const clue = (p) => ({
+  id: 'clue',
+  note: 'See the red door',
+  link: 'https://example.org',
+  audience: [p.people[0].id],
+  visits: [p.zones[0].id],
+  points: 10,
+  file: { id: crypto.randomUUID(), name: 'map.pdf', size: 499999 },
+})
+test('item gates use each participant’s own visits and points reset on restart', () => {
+  const p = demo()
+  p.zones[1].items = [clue(p)]
+  const [courier, agent] = p.people
+  const [g, f] = p.zones
+  let sim = simulation(validate(JSON.parse(JSON.stringify(p))))
+  const visit = (a, z) => {
+    sim = move(sim, a.id, center(z)).next
+  }
+  const visible = (n) => availableItems(sim, sim.people[n]).length
+  visit(agent, g)
+  visit(courier, f)
+  assert.equal(visible(0), 0)
+  visit(agent, f)
+  assert.equal(visible(1), 0)
+  assert.deepEqual(
+    sim.people.map((a) => a.score),
+    [0, 0],
+  )
+  visit(courier, g)
+  visit(courier, f)
+  assert.equal(visible(0), 1)
+  visit(courier, g)
+  assert.equal(visible(0), 0)
+  visit(courier, f)
+  assert.deepEqual(
+    sim.people.map((a) => a.score),
+    [10, 0],
+  )
+  assert.equal(simulation(p).people[0].score, 0)
+  assert.equal(p.people[0].visited, undefined)
+  sim.zones[1].active = false
+  assert.equal(visible(0), 0)
+})
+test('items validate references, limits and safe links on import', () => {
+  const p = demo(),
+    i = clue(p)
+  for (const patch of [
+    { audience: ['deleted'] },
+    { audience: null },
+    { visits: [p.zones[1].id] },
+    { visits: ['missing'] },
+    { points: -1 },
+    { points: 1.5 },
+    { points: 10000 },
+    { link: 'javascript:alert(1)' },
+    { link: 'https://fake.com@example.org/' },
+    { file: { ...i.file, size: 500000 } },
+    { file: { ...i.file, name: 'run.exe' } },
+    { file: null, link: '', note: ' ' },
+    { note: 'a'.repeat(501) },
+  ]) {
+    p.zones[1].items = [{ ...i, ...patch }]
+    assert.throws(() => validate(p))
+  }
+  p.zones[1].items = [i, i]
+  assert.throws(() => validate(p))
+  p.zones[1].items = [{ ...i, visits: [], audience: [], file: null, link: '' }]
+  assert.doesNotThrow(() => validate(p))
 })

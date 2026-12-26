@@ -29,6 +29,7 @@ import {
   UserCircle,
   FilePlus2,
   MapPin,
+  StickyNote,
   Settings2,
 } from 'lucide-react'
 import {
@@ -41,12 +42,15 @@ import {
   palette,
   actions,
   move,
+  simulation,
+  availableItems,
   checkShape,
   center,
 } from './model'
 import { MapCanvas, Diagram } from './Canvas'
 import { Brand, Guide, Welcome, Modal } from './Pages'
 import Address from './Address'
+import { ZoneItems, Discoveries } from './Items'
 import { Account } from './Account'
 import { Player } from './Player'
 import { db, result } from './cloud'
@@ -73,6 +77,7 @@ function Inspector({
   close,
   link,
   moveByAddress,
+  showItems,
 }) {
   const [data, set] = useState(() => structuredClone(item))
   const [error, report] = useState('')
@@ -110,7 +115,7 @@ function Inspector({
     try {
       const next =
         kind === 'zones'
-          ? { ...data, points: item.points }
+          ? { ...data, points: item.points, items: item.items }
           : kind === 'people'
             ? { ...data, at: item.at }
             : data
@@ -195,10 +200,21 @@ function Inspector({
               <button
                 type="button"
                 className="secondary"
-                onClick={() => moveByAddress({ ...data, points: item.points })}
+                onClick={() =>
+                  moveByAddress({
+                    ...data,
+                    points: item.points,
+                    items: item.items,
+                  })
+                }
               >
                 <MapPin />
                 Move by address
+              </button>
+              <button className="secondary" type="button" onClick={showItems}>
+                <StickyNote />
+                Items & notes
+                {item.items?.length ? ' · ' + item.items.length : ''}
               </button>
               <div className="colors">
                 {palette.map((c) => (
@@ -302,7 +318,7 @@ function Inspector({
           disabled={p.zones.length < 2}
           onClick={() => {
             try {
-              save(kind, { ...data, points: item.points })
+              save(kind, { ...data, points: item.points, items: item.items })
               link(item.id)
             } catch (e) {
               report(e.message)
@@ -339,6 +355,7 @@ function App({ user, page }) {
   const [mode, setMode] = useState(null),
     [dismissed, dismiss] = useState(false)
   const [placement, place] = useState(null)
+  const [itemsOpen, openItems] = useState(false)
   const lastKey = useRef(storageKey)
   const p = sim || project
   const isEmpty = !p.zones.length && !p.people.length
@@ -417,6 +434,7 @@ function App({ user, page }) {
     }
   }, [project, storageKey])
   function reset(t = 'select') {
+    openItems(false)
     setTool(t)
     choose(null)
     sketch([])
@@ -474,7 +492,21 @@ function App({ user, page }) {
     reset()
   }
   function remove(id) {
-    if (!confirm('Delete this item and any connected rules?')) return
+    const dependency = p.zones.find((z) =>
+      z.items?.some((i) => i.audience.includes(id) || i.visits.includes(id)),
+    )
+    if (dependency)
+      return notify(
+        'First update the item visibility in ' + dependency.name + '.',
+      )
+    if (
+      !confirm(
+        item?.items?.length
+          ? 'Delete this geofence, its items and connected rules?'
+          : 'Delete this item and any connected rules?',
+      )
+    )
+      return
     commit({
       ...project,
       [kind]: p[kind].filter((e) => e.id !== id),
@@ -563,7 +595,7 @@ function App({ user, page }) {
     reset()
     pan(null)
     changeView('map')
-    simulate(structuredClone(project))
+    simulate(simulation(project))
     setLog([])
     choose(project.people[0].id)
   }
@@ -582,7 +614,14 @@ function App({ user, page }) {
   }
   useEffect(() => {
     function keydown(e) {
-      if (mode || placement || page !== 'studio' || e.defaultPrevented) return
+      if (
+        mode ||
+        placement ||
+        itemsOpen ||
+        page !== 'studio' ||
+        e.defaultPrevented
+      )
+        return
       if (e.key === 'Escape') reset()
       if (e.target.closest('input, select, textarea') || sim) return
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
@@ -646,6 +685,22 @@ function App({ user, page }) {
     return <Guide contact={page === 'contact'} example={example} />
   return (
     <div className="app">
+      {itemsOpen && kind === 'zones' && (
+        <ZoneItems
+          p={p}
+          zone={item}
+          user={user}
+          close={() => openItems(false)}
+          save={(items) =>
+            commit({
+              ...project,
+              zones: project.zones.map((z) =>
+                z.id === item.id ? { ...z, items } : z,
+              ),
+            })
+          }
+        />
+      )}
       {placement && (
         <Address
           existing={placement.existing}
@@ -1028,6 +1083,12 @@ function App({ user, page }) {
                   </option>
                 ))}
               </select>
+              <Discoveries
+                items={availableItems(p, person)}
+                score={person.score}
+                zones={p.zones}
+                user={user}
+              />
               <h3>Activity</h3>
               {!log.length ? (
                 <p>Waiting for an entry or exit…</p>
@@ -1044,6 +1105,7 @@ function App({ user, page }) {
               <Inspector
                 key={item.id}
                 {...{ p, item, kind, save, remove, link }}
+                showItems={() => openItems(true)}
                 moveByAddress={(existing) => place({ existing })}
                 close={() => reset()}
               />

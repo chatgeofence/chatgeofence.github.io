@@ -64,6 +64,64 @@ const requireValid = (ok) => {
       'Invalid project. Check the names, locations and rule settings.',
     )
 }
+export const fileTypes = {
+  png: 'image/png',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  webp: 'image/webp',
+  txt: 'text/plain',
+  pdf: 'application/pdf',
+  mp3: 'audio/mpeg',
+}
+export function attachmentType(name) {
+  if (
+    typeof name !== 'string' ||
+    name.length > 120 ||
+    /[\\/:*?"<>|\x00-\x1f\u202a-\u202e\u2066-\u2069]/.test(name)
+  )
+    return
+  const ext = name.match(/^.+\.([a-z0-9]+)$/i)?.[1]?.toLowerCase()
+  if (Object.hasOwn(fileTypes, ext)) return fileTypes[ext]
+}
+export function safeLink(value) {
+  if (!str(value) || !/^https:\/\/[^\s\\]+$/.test(value)) return false
+  try {
+    const url = new URL(value)
+    return !url.username && !url.password && !!url.hostname
+  } catch {
+    return false
+  }
+}
+export function checkItem(i, p, zoneId) {
+  const validList = (list, options) =>
+    Array.isArray(list) &&
+    list.length === new Set(list).size &&
+    list.every((id) => id !== zoneId && options.some((x) => x.id === id))
+  if (
+    !key(i?.id) ||
+    !str(i.note) ||
+    !(i.link === '' || safeLink(i.link)) ||
+    !Number.isInteger(i.points) ||
+    i.points < 0 ||
+    i.points > 9999
+  )
+    throw Error('Check the note, HTTPS link and points.')
+  if (!validList(i.audience, p.people) || !validList(i.visits, p.zones))
+    throw Error('Check the participants and required visits for this item.')
+  if (
+    i.file != null &&
+    (!attachmentType(i.file.name) ||
+      typeof i.file.id !== 'string' ||
+      !/^[a-f0-9-]{36}$/.test(i.file.id) ||
+      !Number.isInteger(i.file.size) ||
+      i.file.size < 1 ||
+      i.file.size >= 500000)
+  )
+    throw Error('Choose a supported file smaller than 500 KB.')
+  if (!i.note.trim() && !i.link && !i.file)
+    throw Error('Add a note, link or file.')
+}
+
 export function validate(p) {
   requireValid(
     p?.version === 1 &&
@@ -88,7 +146,18 @@ export function validate(p) {
         Object.entries(e.vars).every(([k, v]) => key(k) && str(v)),
     )
   }
+  let itemCount = 0
   for (const z of p.zones) {
+    if (z.items !== undefined) {
+      if (!Array.isArray(z.items) || z.items.length > 25)
+        throw Error('Use up to 25 items per geofence.')
+      for (const i of z.items) {
+        checkItem(i, p, z.id)
+        requireValid(!ids.has(i.id))
+        ids.add(i.id)
+        if (++itemCount > 250) throw Error('Use up to 250 items per project.')
+      }
+    }
     checkShape(z.points)
     requireValid(
       palette.includes(z.color) &&
@@ -193,6 +262,45 @@ export function demo() {
   return p
 }
 
+export function availableItems(p, person) {
+  const { visited = [] } = person
+  return p.zones
+    .filter((z) => z.active && contains(z, person.at))
+    .flatMap((z) =>
+      (z.items || [])
+        .filter(
+          (i) =>
+            (!i.audience.length || i.audience.includes(person.id)) &&
+            i.visits.every((id) => visited.includes(id)),
+        )
+        .map((i) => ({ ...i, zone: z.id })),
+    )
+}
+
+function collect(p) {
+  for (const person of p.people) {
+    const here = p.zones
+      .filter((z) => z.active && contains(z, person.at))
+      .map((z) => z.id)
+    person.visited = [...new Set([...(person.visited || []), ...here])]
+    person.awarded ??= []
+    person.score ??= 0
+    for (const i of availableItems(p, person)) {
+      if (i.points && !person.awarded.includes(i.id)) {
+        person.awarded.push(i.id)
+        person.score += i.points
+      }
+    }
+  }
+  return p
+}
+
+export function simulation(project) {
+  const p = structuredClone(project)
+  p.people = p.people.map((a) => ({ ...a, visited: [], awarded: [], score: 0 }))
+  return collect(p)
+}
+
 // The simulation runs on a disposable copy. A move is a single GPS sample.
 export function move(p, id, at) {
   const person = p.people.find((a) => a.id === id)
@@ -219,5 +327,5 @@ export function move(p, id, at) {
       }
     }
   }
-  return { next, log }
+  return { next: collect(next), log }
 }

@@ -20,3 +20,7 @@ uri = "pg-functions://postgres/public/check_studio_name"
 # Public Studio search. Handler enforces origins, bounded requests and shared quotas.
 [functions.zone-address]
 verify_jwt = false
+
+# A separate, expiring participant invitation authorizes each download.
+[functions.zone-file]
+verify_jwt = false
