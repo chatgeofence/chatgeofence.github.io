@@ -107,6 +107,10 @@ export function validate(p) {
         Object.hasOwn(actions, r.action) &&
         [r.team, r.text, r.read, r.write].every(str),
     )
+    if (r.requires !== undefined)
+      requireValid(
+        str(r.requires) && (!r.requires || (key(r.requires) && str(r.equals))),
+      )
     if (r.action === 'copy')
       requireValid(Object.hasOwn(find(r.from).vars, r.read) && key(r.write))
     if (r.action === 'message') requireValid(r.text.trim())
@@ -184,7 +188,7 @@ export function demo() {
   ]
   p.rules = [
     { ...rule(a.id, b.id), action: 'copy', read: 'code', write: 'code' },
-    rule(b.id, c.id),
+    { ...rule(b.id, c.id), requires: 'code', equals: 'RAVEN' },
   ]
   return p
 }
@@ -203,6 +207,7 @@ export function move(p, id, at) {
       (r) =>
         r.from === z.id && r.on === on && (!r.team || r.team === person.team),
     )) {
+      if (r.requires && z.vars[r.requires] !== r.equals) continue
       const dest = next.zones.find((d) => d.id === r.to)
       if (r.action === 'copy') {
         dest.vars[r.write] = z.vars[r.read]

@@ -22,7 +22,12 @@ import {
   StopCircle,
   LockKeyhole,
   FileJson,
-  Waypoints,
+  BookOpen,
+  Mail,
+  Cloud,
+  Smartphone,
+  UserCircle,
+  FilePlus2,
   Settings2,
 } from 'lucide-react'
 import {
@@ -39,16 +44,21 @@ import {
   center,
 } from './model'
 import { MapCanvas, Diagram } from './Canvas'
+import { Brand, Guide, Welcome, Modal } from './Pages'
+import { Account } from './Account'
+import { Player } from './Player'
+import { db, result } from './cloud'
 import './style.css'
+import './studio.css'
 
 const key = 'geofence.studio.v1'
 let restoreError = false
-function load() {
+function load(storageKey = key, fallback = blank('Untitled project')) {
   try {
-    return validate(JSON.parse(localStorage.getItem(key)) || demo())
+    return validate(JSON.parse(localStorage.getItem(storageKey)) || fallback)
   } catch {
     restoreError = true
-    return demo()
+    return fallback
   }
 }
 const zoneBy = (p, id) => p.zones.find((z) => z.id === id)
@@ -66,7 +76,7 @@ function Inspector({ p, item, kind, save, remove, close, link }) {
       <input
         maxLength={100}
         placeholder={placeholder}
-        value={data[k]}
+        value={data[k] ?? ''}
         onChange={(e) => update(k, e.target.value)}
       />
     </label>
@@ -93,6 +103,8 @@ function Inspector({ p, item, kind, save, remove, close, link }) {
           : kind === 'people'
             ? { ...data, at: item.at }
             : data
+      if (kind === 'rules' && data.requires !== undefined && !data.requires)
+        throw Error('Enter a variable name or clear the condition.')
       save(kind, next)
     } catch (err) {
       report(err.message)
@@ -120,6 +132,33 @@ function Inspector({ p, item, kind, save, remove, close, link }) {
             exit: 'Leaves the zone',
           })}
           {field('team', 'Team filter', 'Any team')}
+          <label className="inline">
+            <input
+              type="checkbox"
+              checked={data.requires !== undefined}
+              onChange={(e) => {
+                if (e.target.checked)
+                  set({ ...data, requires: 'code', equals: '' })
+                else {
+                  const next = { ...data }
+                  delete next.requires
+                  delete next.equals
+                  set(next)
+                }
+              }}
+            />
+            Require a variable
+          </label>
+          {data.requires !== undefined && (
+            <>
+              {field('requires', 'Variable on starting zone', 'e.g. code')}
+              {field('equals', 'Must equal', 'e.g. RAVEN')}
+              <p>
+                Runs only when the starting zone has this exact value. Another
+                connection can set it.
+              </p>
+            </>
+          )}
           {select('to', 'To', zones)}
           {select('action', 'Action', actions)}
           {data.action === 'message' &&
@@ -258,8 +297,9 @@ function Inspector({ p, item, kind, save, remove, close, link }) {
   )
 }
 
-function App() {
-  const [project, setProject] = useState(load),
+function App({ user, page }) {
+  const storageKey = user ? key + '.' + user.id : key
+  const [project, setProject] = useState(() => load(storageKey)),
     [past, setPast] = useState([]),
     [future, setFuture] = useState([])
   const [sim, simulate] = useState(null),
@@ -277,7 +317,44 @@ function App() {
     [saved, setSaved] = useState(!restoreError),
     file = useRef(),
     timer = useRef()
+  const [mode, setMode] = useState(null),
+    [dismissed, dismiss] = useState(false)
+  const lastKey = useRef(storageKey)
   const p = sim || project
+  const isEmpty = !p.zones.length && !p.people.length
+  const welcome =
+    isEmpty && !dismissed && !sim && tool === 'select' && view === 'map'
+  function locate() {
+    if (!navigator.geolocation)
+      return notify('Location is unavailable in this browser.')
+    notify('Finding your location…')
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        if (Math.abs(coords.latitude) > 85)
+          return notify('Location is outside the map.')
+        pan({ at: [coords.longitude, coords.latitude] })
+        dismiss(true)
+        say('')
+      },
+      () =>
+        notify('Location unavailable. Use the crosshair to enter coordinates.'),
+      { timeout: 12000 },
+    )
+  }
+  function open(mode) {
+    reset()
+    setMode(mode)
+  }
+  function newProject() {
+    open('new')
+  }
+  function example() {
+    if (replace(demo())) location.hash = 'studio'
+  }
+  async function logout() {
+    await result(db.auth.signOut({ scope: 'local' }))
+    setMode(null)
+  }
   const kind = ['zones', 'people', 'rules'].find((k) =>
     p[k].some((e) => e.id === selected),
   )
@@ -289,17 +366,35 @@ function App() {
     timer.current = setTimeout(() => say(''), 4000)
   }
   useEffect(() => {
+    if (lastKey.current !== storageKey) {
+      const fromGuest = lastKey.current === key
+      lastKey.current = storageKey
+      const next = load(
+        storageKey,
+        fromGuest ? project : blank('Untitled project'),
+      )
+      setProject(structuredClone(next))
+      simulate(null)
+      reset()
+      setPast([])
+      setFuture([])
+      dismiss(false)
+      pan(null)
+      fit((v) => v + 1)
+      if (!user) setMode(null)
+      return
+    }
     if (restoreError) {
       restoreError = false
       return
     }
     try {
-      localStorage.setItem(key, JSON.stringify(project))
+      localStorage.setItem(storageKey, JSON.stringify(project))
       setSaved(true)
     } catch {
       setSaved(false)
     }
-  }, [project])
+  }, [project, storageKey])
   function reset(t = 'select') {
     setTool(t)
     choose(null)
@@ -331,6 +426,7 @@ function App() {
   function replace(next) {
     validate(next)
     if (
+      (!isEmpty || project.name !== 'Untitled project') &&
       !confirm(
         'Replace the current draft? Export JSON first to keep a separate copy.',
       )
@@ -338,9 +434,12 @@ function App() {
       return
     commit(next)
     reset()
+    simulate(null)
+    dismiss(false)
     changeView('map')
     pan(null)
     fit((v) => v + 1)
+    return true
   }
   function add(k, e) {
     if (p[k].length >= 250)
@@ -462,13 +561,20 @@ function App() {
   }
   useEffect(() => {
     function keydown(e) {
+      if (mode || page !== 'studio' || e.defaultPrevented) return
       if (e.key === 'Escape') reset()
       if (e.target.closest('input, select, textarea') || sim) return
       if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
         e.preventDefault()
         e.shiftKey ? redo() : undo()
       }
-      if (e.key === 'Enter' && tool === 'draw' && draw.length >= 3) finish()
+      if (
+        !e.target.closest('button,a') &&
+        e.key === 'Enter' &&
+        tool === 'draw' &&
+        draw.length >= 3
+      )
+        finish()
     }
     window.addEventListener('keydown', keydown)
     return () => window.removeEventListener('keydown', keydown)
@@ -490,8 +596,50 @@ function App() {
     changeView('map')
     reset(t)
   }
+  if (page === 'tutorial' || page === 'contact')
+    return <Guide contact={page === 'contact'} example={example} />
   return (
     <div className="app">
+      {mode === 'new' ? (
+        <Modal title="New project" close={() => setMode(null)}>
+          <form
+            className="stack"
+            onSubmit={(e) => {
+              e.preventDefault()
+              const name = new FormData(e.currentTarget).get('name').trim()
+              if (!name) return
+              if (replace(blank(name))) setMode(null)
+            }}
+          >
+            <label>
+              Project name
+              <input
+                name="name"
+                autoFocus
+                placeholder="My walking tour"
+                required
+                maxLength={100}
+                pattern=".*[^ ].*"
+              />
+            </label>
+            <button className="primary">Start blank project</button>
+          </form>
+        </Modal>
+      ) : (
+        mode && (
+          <Account
+            {...{
+              user,
+              mode,
+              setMode,
+              p: project,
+              openProject: replace,
+              close: () => setMode(null),
+              logout,
+            }}
+          />
+        )
+      )}
       <header>
         <button
           className="mobile"
@@ -500,14 +648,7 @@ function App() {
         >
           <Menu />
         </button>
-        <div className="brand">
-          <span>
-            <Waypoints size={24} />
-          </span>
-          <b>
-            Geofence<span>.chat</span>
-          </b>
-        </div>
+        <Brand />
         <section className="tabs">
           {[
             ['map', Map, 'Map'],
@@ -552,10 +693,20 @@ function App() {
             {sim ? <StopCircle /> : <Play />}
             <span>{sim ? 'Stop' : 'Simulate'}</span>
           </button>
-          <button className="primary" title="Export JSON" onClick={download}>
+          <button className="secondary" title="Export JSON" onClick={download}>
             <Download />
             <span>Export JSON</span>
           </button>
+          {!sim && (
+            <button
+              className="primary account"
+              title={user ? 'My projects' : 'Sign in'}
+              onClick={() => open(user ? 'projects' : 'account')}
+            >
+              {user ? <Cloud /> : <UserCircle />}
+              <span>{user ? 'My projects' : 'Sign in'}</span>
+            </button>
+          )}
         </div>
       </header>
       <main>
@@ -589,9 +740,7 @@ function App() {
                 >
                   <Settings2 /> Rename project
                 </button>
-                <button onClick={() => replace(blank('Untitled project'))}>
-                  <Plus /> New project
-                </button>
+
                 <button onClick={() => file.current.click()}>
                   <Upload /> Import JSON
                 </button>
@@ -620,6 +769,18 @@ function App() {
               }}
             />
           </div>
+          {!sim && (
+            <div className="project-actions">
+              <button className="primary" onClick={newProject}>
+                <FilePlus2 />
+                New project
+              </button>
+              <button className="secondary" onClick={() => open('walks')}>
+                <Smartphone />
+                Test on phones
+              </button>
+            </div>
+          )}
           <div className="groups">
             {groups.map(([k, label, t]) => (
               <section key={k}>
@@ -688,7 +849,7 @@ function App() {
                     )}
                   </button>
                 ))}
-                {!p[k].length && !sim && (
+                {!p[k].length && !sim && !isEmpty && (
                   <button className="empty" onClick={() => activate(t)}>
                     + Add {label.toLowerCase()}
                   </button>
@@ -696,6 +857,24 @@ function App() {
               </section>
             ))}
           </div>
+          {!sim && (
+            <div className="help-links">
+              {!user && (
+                <button className="join" onClick={() => open('signup')}>
+                  <UserCircle />
+                  Create account
+                </button>
+              )}
+              <a href="#tutorial" onClick={() => show(false)}>
+                <BookOpen />
+                Tutorial
+              </a>
+              <a href="#contact" onClick={() => show(false)}>
+                <Mail />
+                Contact
+              </a>
+            </div>
+          )}
           <div className="foot">
             {!sim && (
               <div className="mobile">
@@ -734,12 +913,21 @@ function App() {
                 fitId,
                 focus,
                 notify,
+                locate,
               }}
             />
           ) : (
             <Diagram
               key={JSON.stringify([p.zones, p.rules, selected])}
               {...{ p, select, selected, link, relocate }}
+            />
+          )}
+          {welcome && (
+            <Welcome
+              start={() => activate('draw')}
+              example={example}
+              close={() => dismiss(true)}
+              locate={locate}
             />
           )}
           {view === 'map' && !sim && (
@@ -749,7 +937,7 @@ function App() {
                   key={t}
                   title={label}
                   className={tool === t ? 'active' : ''}
-                  onClick={() => reset(t)}
+                  onClick={() => activate(t)}
                 >
                   <Icon />
                   {label}
@@ -853,4 +1041,28 @@ function App() {
     </div>
   )
 }
-createRoot(document.getElementById('root')).render(<App />)
+function Root() {
+  const [user, auth] = useState(undefined),
+    [hash, route] = useState(location.hash)
+  useEffect(() => {
+    const onNav = () => route(location.hash)
+    window.addEventListener('hashchange', onNav)
+    const { data } = db.auth.onAuthStateChange((event, session) =>
+      auth(session?.user || null),
+    )
+    return () => {
+      window.removeEventListener('hashchange', onNav)
+      data.subscription.unsubscribe()
+    }
+  }, [])
+  if (hash.startsWith('#play/'))
+    return <Player key={hash} ticket={hash.slice(6)} />
+  if (user === undefined)
+    return (
+      <div className="loading">
+        <Brand />
+      </div>
+    )
+  return <App user={user} page={hash.slice(1) || 'studio'} />
+}
+createRoot(document.getElementById('root')).render(<Root />)

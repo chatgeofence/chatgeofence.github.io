@@ -17,6 +17,7 @@ import {
   Scan,
   Grid2X2,
   LocateFixed,
+  Navigation,
   UserRound,
   LockKeyhole,
   ArrowRight,
@@ -38,6 +39,8 @@ export function MapCanvas({
   fitId,
   focus,
   notify,
+  readOnly = false,
+  locate,
 }) {
   const el = useRef(),
     map = useRef(),
@@ -58,16 +61,18 @@ export function MapCanvas({
     const small = el.current.clientWidth < 640
     const sidebar = !!sim && !small && el.current.clientWidth > 815
     map.current.fitBounds(bounds, {
-      padding: {
-        left: small ? 42 : 115,
-        right: small ? 60 : sidebar ? 310 : 115,
-        top: small ? 63 : 95,
-        bottom: small
-          ? sim
-            ? Math.round(el.current.clientHeight * 0.32)
-            : 120
-          : 143,
-      },
+      padding: readOnly
+        ? { left: 43, right: 81, top: 36, bottom: 68 }
+        : {
+            left: small ? 42 : 115,
+            right: small ? 60 : sidebar ? 310 : 115,
+            top: small ? 63 : 95,
+            bottom: small
+              ? sim
+                ? Math.round(el.current.clientHeight * 0.32)
+                : 120
+              : 143,
+          },
       maxZoom: 17,
       duration: 0,
     })
@@ -127,7 +132,7 @@ export function MapCanvas({
     const m = map.current
     m.on('click', place)
     m.getCanvas().style.cursor =
-      tool === 'select' && !sim ? 'grab' : 'crosshair'
+      (tool === 'select' || readOnly) && !sim ? 'grab' : 'crosshair'
     return () => {
       m.off('click', place)
     }
@@ -167,7 +172,7 @@ export function MapCanvas({
     )
   const zoneAt = (id) => project(center(p.zones.find((z) => z.id === id)))
   return (
-    <div className="mapwrap">
+    <div className={readOnly ? 'mapwrap readOnly' : 'mapwrap'}>
       <div ref={el} className="mapbase" />
       {grid && <div className="grid" />}
       {map.current && (
@@ -257,7 +262,8 @@ export function MapCanvas({
             )
           })}
           {p.zones.map((z) => {
-            const [x, y] = zoneAt(z.id),
+            const [x, pointY] = zoneAt(z.id),
+              y = readOnly ? pointY - 23 : pointY,
               w = Math.min(172, 50 + z.name.length * 7.2)
             return (
               <g key={z.id}>
@@ -315,6 +321,20 @@ export function MapCanvas({
           })}
           {p.people.map((a) => {
             const [x, y] = project(ghost?.id === a.id ? ghost.at : a.at)
+            if (readOnly)
+              return (
+                <g key={a.id}>
+                  <circle cx={x} cy={y} r={15} fill="#126caf" opacity={0.16} />
+                  <circle
+                    cx={x}
+                    cy={y}
+                    r={7}
+                    fill="#126caf"
+                    stroke="white"
+                    strokeWidth={3}
+                  />
+                </g>
+              )
             return (
               <g
                 key={a.id}
@@ -378,37 +398,46 @@ export function MapCanvas({
         <button title="Fit all locations" onClick={fit}>
           <Scan />
         </button>
-        <button
-          title="Toggle grid"
-          className={grid ? 'active' : ''}
-          onClick={() => setGrid(!grid)}
-        >
-          <Grid2X2 />
-        </button>
-        <button
-          title="Go to coordinates"
-          onClick={() => {
-            const val = prompt('Latitude, longitude (e.g. 30.267, -97.743)')
-            if (val === null) return
-            const parts = val
-              .split(',')
-              .map((s) => (s.trim() ? Number(s) : NaN))
-            if (
-              parts.length !== 2 ||
-              !parts.every(Number.isFinite) ||
-              Math.abs(parts[0]) > 85 ||
-              Math.abs(parts[1]) > 180
-            )
-              return notify('Check latitude and longitude.')
-            map.current.flyTo({
-              center: parts.reverse(),
-              zoom: 15,
-              duration: 500,
-            })
-          }}
-        >
-          <LocateFixed />
-        </button>
+        {locate && (
+          <button title="Center on my location" onClick={locate}>
+            <Navigation />
+          </button>
+        )}
+        {!readOnly && (
+          <>
+            <button
+              title="Toggle grid"
+              className={grid ? 'active' : ''}
+              onClick={() => setGrid(!grid)}
+            >
+              <Grid2X2 />
+            </button>
+            <button
+              title="Go to coordinates"
+              onClick={() => {
+                const val = prompt('Latitude, longitude (e.g. 30.267, -97.743)')
+                if (val === null) return
+                const parts = val
+                  .split(',')
+                  .map((s) => (s.trim() ? Number(s) : NaN))
+                if (
+                  parts.length !== 2 ||
+                  !parts.every(Number.isFinite) ||
+                  Math.abs(parts[0]) > 85 ||
+                  Math.abs(parts[1]) > 180
+                )
+                  return notify('Check latitude and longitude.')
+                map.current.flyTo({
+                  center: parts.reverse(),
+                  zoom: 15,
+                  duration: 500,
+                })
+              }}
+            >
+              <LocateFixed />
+            </button>
+          </>
+        )}
       </div>
       {failed && (
         <span className="offline">

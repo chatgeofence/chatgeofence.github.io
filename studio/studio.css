@@ -1,0 +1,785 @@
+a {
+  display: inline-flex;
+  align-items: center;
+  gap: 7px;
+  color: #006d5e;
+  text-decoration: none;
+  font-weight: 600;
+}
+a:hover {
+  text-decoration: underline;
+  text-underline-offset: 4px;
+}
+a.brand {
+  color: #172c38;
+  text-decoration: none;
+}
+:focus-visible {
+  outline: 3px solid #126caf;
+  outline-offset: 3px;
+}
+.loading {
+  display: grid;
+  place-items: center;
+  height: 100dvh;
+}
+.app .project {
+  padding-bottom: 10px;
+  border-bottom: 0;
+}
+.project-actions {
+  display: flex;
+  gap: 7px;
+  padding: 7px 18px 18px;
+  flex-direction: column;
+  border-bottom: 1px solid #edf0f3;
+}
+.project-actions button {
+  width: 100%;
+  min-height: 39px;
+}
+.app .tabs {
+  position: static;
+  transform: none;
+  margin-right: auto;
+  margin-left: clamp(2px, 4vw, 80px);
+}
+.app .groups {
+  scrollbar-width: thin;
+}
+.app .foot {
+  padding: 10px 14px;
+}
+.help-links {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 10px 20px;
+  padding: 10px 21px 18px;
+}
+.help-links a,
+.intro-links a,
+.intro-links button {
+  font-weight: 560;
+  font-size: 13px;
+  color: #465f6b;
+}
+.help-links .join {
+  width: 100%;
+  justify-content: start;
+  padding: 6px 0;
+  color: #007b69;
+}
+.help-links a:hover,
+.intro-links a:hover,
+.intro-links button:hover {
+  color: #007b69;
+}
+.welcome {
+  left: 50%;
+  top: 46%;
+  transform: translate(-50%, -50%);
+  width: min(405px, calc(100% - 42px));
+  padding: 24px 27px 19px;
+  box-shadow:
+    0 10px 44px #152b3928,
+    0 2px 4px #1638470c;
+  border-radius: 20px;
+  text-align: center;
+}
+.welcome .dismiss {
+  position: absolute;
+  top: 10px;
+  right: 10px;
+  color: #5d7381;
+  background: #ffffffed;
+  border-radius: 50%;
+}
+.routeart {
+  display: block;
+  width: 100%;
+  max-width: 352px;
+  margin: 0 auto 10px;
+}
+h1 {
+  font-size: clamp(29px, 4vw, 42px);
+  line-height: 1.12;
+  letter-spacing: -0.047em;
+  margin: 16px 0 12px;
+}
+.welcome h1 {
+  font-size: 25px;
+  margin: 14px 0 9px;
+}
+.welcome p,
+.sheet p,
+.guide p,
+.player p {
+  color: #556974;
+  line-height: 1.6;
+  margin: 0;
+}
+.startbuttons,
+.intro-links {
+  display: flex;
+  gap: 10px;
+  justify-content: center;
+  align-items: center;
+  flex-wrap: wrap;
+}
+.startbuttons {
+  margin-top: 20px;
+}
+.startbuttons > * {
+  flex: 1;
+  min-height: 43px;
+}
+.startbuttons > *:first-child {
+  flex: 1.4;
+}
+.intro-links {
+  margin-top: 14px;
+  gap: 17px;
+}
+.intro-links button {
+  padding: 4px 0;
+}
+.guide,
+.player {
+  min-height: 100dvh;
+  background: #f3f7f7;
+  overflow-wrap: anywhere;
+  padding-bottom: 50px;
+}
+.guide header,
+.player header {
+  padding: 0 max(5vw, 20px);
+}
+.guide nav {
+  display: flex;
+  gap: 24px;
+  align-items: center;
+  font-size: 14px;
+}
+.guide nav a[aria-current] {
+  text-decoration: underline;
+  text-underline-offset: 7px;
+}
+.guide nav a.back {
+  border: 1px solid var(--border);
+  border-radius: 9px;
+  padding: 9px 13px;
+  color: #163142;
+}
+.guide article,
+.player article {
+  width: min(746px, 92%);
+  margin: 32px auto;
+  background: white;
+  border: 1px solid #dce5e7;
+  border-radius: 20px;
+  padding: clamp(24px, 5vw, 52px);
+  box-shadow: 0 5px 25px #101d2605;
+}
+.guide .contact {
+  max-width: 520px;
+  margin-top: clamp(20px, 6vh, 80px);
+  padding-top: 30px;
+}
+.contact .routeart {
+  margin-bottom: 28px;
+}
+.contact-name {
+  display: flex;
+  gap: 14px;
+  margin-top: 28px;
+  align-items: center;
+}
+.contact-name strong {
+  display: block;
+  font-size: 18px;
+  margin-bottom: 5px;
+}
+.contact-name div {
+  min-width: 0;
+}
+.contact-name a {
+  display: block;
+}
+.initials {
+  display: grid;
+  place-items: center;
+  background: #def2ea;
+  border-radius: 50%;
+  color: #006e61;
+  font-size: 17px;
+  font-weight: 640;
+  width: 52px;
+  height: 52px;
+  flex: none;
+}
+.contact small {
+  display: block;
+  text-align: center;
+  margin-top: 20px;
+  line-height: 1.5;
+}
+.guide h3,
+.player h3 {
+  color: var(--accent);
+}
+.guide h2,
+.player h2,
+.sheet h2 {
+  font-size: 20px;
+  letter-spacing: -0.55px;
+  line-height: 1.25;
+  gap: 9px;
+  margin: 0 0 9px;
+}
+.guide p {
+  font-size: 15px;
+  line-height: 1.7;
+}
+a.solid {
+  background: var(--accent);
+  color: white;
+  font-size: 13px;
+  border-radius: 9px;
+  padding: 12px 16px;
+  justify-content: center;
+  white-space: nowrap;
+}
+a.solid:hover {
+  background: #006154;
+  text-decoration: none;
+}
+.lesson-top a,
+.privacy a,
+.sample button {
+  margin-top: 20px;
+}
+.steps {
+  margin: 30px 0 20px;
+}
+.steps section {
+  border-top: 1px solid #e9eeef;
+  display: flex;
+  gap: 18px;
+  padding: 22px 0;
+}
+.steps section > span {
+  display: grid;
+  place-items: center;
+  width: 42px;
+  height: 42px;
+  border-radius: 12px;
+  background: var(--soft);
+  color: var(--accent);
+  flex: none;
+}
+.steps svg.lucide {
+  width: 22px;
+  height: 22px;
+}
+.sample {
+  padding: 24px;
+  background: #eef6f3;
+  border-radius: 15px;
+  margin-bottom: 36px;
+}
+.sample h2,
+.sample p + p {
+  margin-top: 14px;
+}
+.sheet {
+  border: none;
+  border-radius: 18px;
+  box-shadow: 0 18px 90px #082a4233;
+  width: min(426px, 94vw);
+  color: inherit;
+  padding: 0;
+  max-height: 90dvh;
+  overscroll-behavior: contain;
+  overflow-wrap: anywhere;
+}
+.sheet::backdrop {
+  background: #102e4080;
+}
+.sheet-body,
+.stack,
+.savecopy,
+.run,
+.invite {
+  display: flex;
+  flex-direction: column;
+  gap: 14px;
+}
+.sheet-body {
+  padding: 22px 25px 25px;
+}
+.sheet h2 {
+  margin: 0;
+  font-size: 22px;
+}
+.sheet input {
+  font-size: 16px;
+}
+.sheet p,
+.sheet small {
+  font-size: 13px;
+  line-height: 1.55;
+}
+.sheet button.primary {
+  min-height: 44px;
+}
+.sheet .user {
+  padding-bottom: 10px;
+  border-bottom: 1px solid var(--border);
+}
+.sheet .user span {
+  display: flex;
+  gap: 6px;
+  align-items: center;
+  min-width: 0;
+  font-weight: 600;
+  color: #007665;
+}
+.savecopy,
+.run {
+  border-radius: 12px;
+  background: #f2f7f7;
+  padding: 14px;
+  gap: 8px;
+}
+.savecopy strong {
+  font-size: 17px;
+  margin-bottom: 6px;
+}
+.copy {
+  border-top: 1px solid var(--border);
+  padding-top: 9px;
+}
+.copy small {
+  display: block;
+}
+.notice {
+  padding: 10px 12px;
+  background: var(--soft);
+  color: #007665;
+  font-size: 13px;
+  border-radius: 8px;
+}
+.roles,
+.zones {
+  display: flex;
+  gap: 6px;
+  flex-wrap: wrap;
+}
+.roles button,
+.zones button {
+  white-space: normal;
+  overflow-wrap: anywhere;
+  max-width: 100%;
+  padding: 7px 10px;
+}
+.roles .active {
+  background: #007b69;
+  color: white;
+}
+.invite {
+  align-items: center;
+  padding: 15px 0;
+  background: white;
+  border-radius: 10px;
+}
+.invite .row {
+  gap: 28px;
+}
+.player article {
+  max-width: 536px;
+  padding: 22px;
+  margin-top: 20px;
+}
+.player h1 {
+  font-size: 26px;
+  margin: 12px 0 4px;
+}
+.walkmap {
+  position: relative;
+  margin: 18px 0 8px;
+  height: clamp(220px, 31dvh, 330px);
+  overflow: hidden;
+  border-radius: 12px;
+}
+.walkmap .mapbuttons {
+  top: 10px;
+  bottom: auto;
+  right: 9px;
+}
+.walkmap .overlay * {
+  pointer-events: none;
+}
+.walkmap .recenter {
+  bottom: 28px;
+  right: 9px;
+  padding: 10px;
+}
+.zones {
+  margin: 6px 0 14px;
+}
+.zones button {
+  background: #f2f5f6;
+  font-size: 12px;
+}
+.zones span {
+  border-radius: 50%;
+  width: 9px;
+  height: 9px;
+  flex: none;
+}
+.player article > button {
+  display: flex;
+  width: 100%;
+  margin: 13px 0 8px;
+  min-height: 48px;
+  font-size: 15px;
+}
+.player h2 {
+  margin-top: 24px;
+  font-size: 17px;
+}
+.player .event {
+  margin-top: 10px;
+  line-height: 1.5;
+}
+.player .error {
+  color: #a43823;
+}
+@media (max-width: 1110px) {
+  .app .tabs {
+    margin-left: 0;
+  }
+  .app .history {
+    display: none;
+  }
+  .app .foot .mobile {
+    display: flex;
+  }
+  .app .actions {
+    gap: 6px;
+  }
+  .app .actions button {
+    padding: 10px;
+  }
+  .app header {
+    padding: 0 12px;
+  }
+}
+@media (max-width: 985px) {
+  .app .actions span {
+    display: none;
+  }
+  .app .actions .account span {
+    display: inline;
+  }
+  .help-links {
+    gap: 10px;
+  }
+  .app .tabs button {
+    padding: 7px 9px;
+  }
+  .app .foot {
+    padding: 8px;
+  }
+  .app .foot button {
+    padding: 7px;
+  }
+  .welcome {
+    width: min(385px, calc(100% - 118px));
+    padding: 20px;
+  }
+}
+@media (max-width: 780px) {
+  .app header {
+    padding: 0 8px;
+  }
+  .app .actions button {
+    padding: 8px;
+  }
+  .app .brand {
+    margin-right: auto;
+  }
+  .app .tabs {
+    margin-right: 0;
+  }
+  .app .actions .account span {
+    display: none;
+  }
+  .welcome {
+    top: 47%;
+    width: min(398px, calc(100% - 80px));
+    left: calc(50% - 22px);
+    padding: 20px 16px 16px;
+  }
+  .welcome h1 {
+    font-size: 22px;
+  }
+  .welcome .routeart {
+    max-height: 85px;
+  }
+  .startbuttons {
+    gap: 7px;
+  }
+  .welcome .startbuttons button {
+    padding: 9px;
+  }
+  .intro-links {
+    gap: 10px;
+  }
+  .intro-links svg {
+    display: none;
+  }
+  .help-links {
+    gap: 10px 18px;
+  }
+  .guide nav {
+    gap: 14px;
+    font-size: 13px;
+  }
+  .guide header {
+    padding: 0 12px;
+  }
+  .guide article {
+    margin: 16px auto;
+    padding: 24px 19px;
+  }
+  .steps section {
+    gap: 12px;
+  }
+  .steps section > span {
+    width: 33px;
+    height: 33px;
+  }
+  .steps svg.lucide {
+    width: 18px;
+    height: 18px;
+  }
+  .guide h2 {
+    font-size: 18px;
+  }
+  .guide p {
+    font-size: 14px;
+  }
+  .guide .sample {
+    padding: 16px;
+  }
+  .sheet-body {
+    padding: 18px;
+  }
+  .inspector input,
+  .inspector select {
+    font-size: 16px;
+  }
+}
+@media (max-width: 600px) {
+  .app .brand b,
+  .guide .brand b {
+    display: none;
+  }
+  .app .brand {
+    margin: 0;
+  }
+  .app .tabs {
+    margin: auto;
+  }
+  .welcome p {
+    font-size: 13px;
+  }
+  .welcome h1 {
+    font-size: 20px;
+  }
+  .intro-links a,
+  .intro-links button {
+    font-size: 12px;
+  }
+  .player header {
+    padding: 0 14px;
+  }
+  .player .brand b {
+    display: block;
+  }
+  .player article {
+    width: 100%;
+    margin: 0 auto;
+    border-radius: 0;
+    border: 0;
+    padding: 18px;
+  }
+  .guide .contact {
+    padding: 20px;
+  }
+  .contact-name {
+    gap: 10px;
+  }
+  .initials {
+    width: 40px;
+    height: 40px;
+  }
+  .contact .startbuttons > * {
+    padding: 10px;
+  }
+}
+@media (max-width: 390px) {
+  .app .actions,
+  .app header {
+    gap: 1px;
+  }
+  .app .actions button,
+  .app .tabs button {
+    padding: 7px;
+  }
+  .welcome {
+    padding: 17px 12px 12px;
+  }
+  .welcome .startbuttons {
+    flex-direction: column;
+  }
+  .welcome .startbuttons button {
+    width: 100%;
+    min-height: 34px;
+  }
+  .welcome .intro-links {
+    gap: 5px 10px;
+  }
+  .welcome .routeart {
+    max-height: 65px;
+  }
+}
+@media (max-width: 350px) {
+  .app header .brand {
+    display: none;
+  }
+  .app .toolbar button {
+    font-size: 10px;
+    padding: 6px;
+  }
+  .welcome {
+    width: calc(100% - 74px);
+  }
+}
+@media (max-height: 610px) {
+  .welcome .routeart {
+    display: none;
+  }
+  .welcome {
+    max-height: calc(100% - 97px);
+    overflow: auto;
+    top: 42%;
+  }
+  .project-actions {
+    flex-direction: row;
+    flex-wrap: wrap;
+    gap: 5px;
+    padding-bottom: 6px;
+  }
+  .project-actions button {
+    min-height: 30px;
+    padding: 4px 8px;
+  }
+  .app .project {
+    padding: 10px;
+  }
+  .app aside {
+    overflow-y: auto;
+  }
+  .app .groups {
+    min-height: 115px;
+  }
+  .app .help-links {
+    padding: 5px 18px;
+  }
+}
+.walkmap .recenter {
+  bottom: 62px;
+}
+.walkmap .maplibregl-ctrl-attrib,
+.app .maplibregl-ctrl-attrib {
+  font-size: 10px;
+  line-height: 14px;
+}
+@media (max-width: 780px) {
+  .app .toolbar {
+    bottom: 46px;
+  }
+  .app .mapbase .maplibregl-ctrl-bottom-right {
+    bottom: 0;
+  }
+  .app .maplibregl-ctrl-attrib {
+    margin-bottom: 4px;
+  }
+}
+@media (max-width: 490px) {
+  .app .brand b {
+    display: block;
+    font-size: 14px;
+  }
+  .app .brand > span {
+    display: none;
+  }
+  .app .brand {
+    margin: 0;
+  }
+  .app .tabs button {
+    padding: 6px;
+  }
+  .app .actions {
+    gap: 2px;
+  }
+  .app header {
+    gap: 2px;
+  }
+  .app .actions button {
+    padding: 7px;
+  }
+}
+@media (max-width: 390px) {
+  .app .brand b {
+    font-size: 13px;
+  }
+  .app header {
+    padding: 0 4px;
+  }
+  .app .tabs button {
+    font-size: 12px;
+    padding: 5px;
+  }
+  .app .actions button {
+    padding: 6px;
+  }
+  .app .actions {
+    gap: 0;
+  }
+}
+@media (max-width: 354px) {
+  .app header .brand {
+    display: none;
+  }
+}
+@media (min-width: 391px) and (max-width: 470px) {
+  .intro-links {
+    gap: 10px;
+  }
+  .welcome .startbuttons button {
+    font-size: 12px;
+  }
+}
+@media (max-height: 480px) {
+  .app .toolbar {
+    bottom: 22px;
+  }
+  .app .welcome {
+    max-height: calc(100% - 92px);
+    top: 40%;
+  }
+}
