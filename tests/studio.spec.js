@@ -691,8 +691,10 @@ test('direct video links keep the right film, description and project when switc
   await expect(page.getByText('Video description')).toBeVisible()
   await page.getByText('Video description').click()
   await expect(page.locator('#film-story')).toContainText('MOON')
+  const previous = await video.elementHandle()
   await page.goto('/#templates/parcel-relay/demo')
   await expect(video).toHaveAttribute('src', /parcel-relay\.mp4$/)
+  expect(await previous.evaluate((v) => v.hasAttribute('src'))).toBe(false)
   await expect(page.locator('#film-story')).toContainText('BOX-42')
   await expect
     .poll(() => video.evaluate((v) => v.currentTime), { timeout: 15000 })

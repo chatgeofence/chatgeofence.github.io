@@ -312,10 +312,12 @@ function TemplateDemo({ template: t }) {
   const [ended, setEnded] = useState(false)
   const [failed, setFailed] = useState(false)
   const [playing, setPlaying] = useState(false)
+  const [loading, setLoading] = useState(true)
   const [time, seek] = useState(0)
   const [expand, canExpand] = useState(false)
-  useEffect(() => {
+  React.useLayoutEffect(() => {
     const video = player.current
+    video.src = t.film.video
     canExpand(
       !!(
         (document.fullscreenEnabled && video.requestFullscreen) ||
@@ -328,9 +330,12 @@ function TemplateDemo({ template: t }) {
     document.addEventListener('fullscreenchange', full)
     return () => {
       document.removeEventListener('fullscreenchange', full)
+      // Release the network request before a different movie starts.
       video.pause()
+      video.removeAttribute('src')
+      video.load()
     }
-  }, [])
+  }, [t.film.video])
   function toggle() {
     const video = player.current
     if (!video.paused) {
@@ -366,7 +371,6 @@ function TemplateDemo({ template: t }) {
         <div className="film-screen">
           <video
             ref={player}
-            src={t.film.video}
             poster={t.film.cover}
             autoPlay
             playsInline
@@ -374,13 +378,20 @@ function TemplateDemo({ template: t }) {
             aria-label={t.title + ', a one-minute animated walkthrough'}
             aria-describedby="film-story"
             onTimeUpdate={(e) => seek(e.currentTarget.currentTime)}
-            onSeeked={(e) => setEnded(e.currentTarget.ended)}
+            onWaiting={() => setLoading(true)}
+            onCanPlay={() => setLoading(false)}
+            onSeeking={() => setLoading(true)}
+            onSeeked={(e) => {
+              setLoading(false)
+              setEnded(e.currentTarget.ended)
+            }}
             onClick={(e) => {
               if (!e.currentTarget.controls) toggle()
             }}
             onPause={() => setPlaying(false)}
             onEnded={() => setEnded(true)}
             onPlaying={() => {
+              setLoading(false)
               setPlaying(true)
               setEnded(false)
             }}
@@ -443,7 +454,9 @@ function TemplateDemo({ template: t }) {
           </p>
         )}
         <div className="film-actions">
-          <small>1 minute · Silent demo</small>
+          <small role="status">
+            {loading && !failed ? 'Loading demo…' : '1 minute · Silent demo'}
+          </small>
           <a href={preview} className="solid">
             Use template
             <ArrowRight />
