@@ -815,7 +815,7 @@ function App({ user, page }) {
         }
       >
         <Templates
-          slug={page.split('/')[1]}
+          slug={page.slice('templates/'.length)}
           backup={hasDraft ? download : null}
           start={(next) => {
             if (replace(next)) {

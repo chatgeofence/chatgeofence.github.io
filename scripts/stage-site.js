@@ -13,9 +13,10 @@ const assets = readdirSync('dist/assets')
 for (const path of readdirSync(target)) {
   if (
     !assets.includes(path) &&
-    /^(index|Templates|maplibre-gl-worker|inter-latin-wght-normal|(?:bitter|barlow-condensed|fredoka)-latin-700-normal)-[\w-]+\.(css|woff2|js)$/.test(
+    (/^(index|Templates|maplibre-gl-worker|inter-latin-wght-normal|(?:bitter|barlow-condensed|fredoka)-latin-700-normal)-[\w-]+\.(css|woff2|js)$/.test(
       path,
-    )
+    ) ||
+      /^coffee-passport-[\w-]+\.(mp4|jpg)$/.test(path))
   )
     unlinkSync(target + '/' + path)
 }

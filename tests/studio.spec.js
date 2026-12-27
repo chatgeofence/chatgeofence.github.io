@@ -609,3 +609,56 @@ test('phone visitors can preview a template, change its time zone and save it', 
   await page.getByTitle('Export JSON').click()
   expect((await download).suggestedFilename()).toBe('market-day.json')
 })
+
+test('only Coffee passport offers the on-demand film and it opens the right template', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  let requests = 0
+  page.on('request', (r) => {
+    if (r.url().includes('.mp4')) requests++
+  })
+  await page.goto('/#templates')
+  const watch = page.getByRole('button', {
+    name: 'Watch Coffee passport demo, 1 minute',
+  })
+  await expect(watch).toHaveCount(1)
+  await expect(page.locator('.template-grid button')).toHaveCount(1)
+  await expect(
+    page.locator('.template-slot').filter({ has: watch }),
+  ).toContainText('Coffee passport')
+  expect(requests).toBe(0)
+  await button(page, 'Marketing').click()
+  await watch.click()
+  const video = page.locator('video')
+  await expect(video).toBeVisible()
+  await expect
+    .poll(() => video.evaluate((v) => v.currentTime))
+    .toBeGreaterThan(0)
+  expect(await video.evaluate((v) => v.duration)).toBeCloseTo(60, 1)
+  await button(page, 'Pause').click()
+  await expect.poll(() => video.evaluate((v) => v.paused)).toBe(true)
+  const slider = page.getByRole('slider', { name: 'Video position' })
+  await slider.press('Home')
+  await slider.press('ArrowRight')
+  await expect
+    .poll(() => video.evaluate((v) => v.currentTime))
+    .toBeCloseTo(0.1, 1)
+  await slider.press('End')
+  await expect(
+    page.getByRole('link', { name: 'Open Coffee passport' }),
+  ).toBeVisible()
+  await page.getByTitle('Close dialog').click()
+  await expect(video).toHaveCount(0)
+  await expect(button(page, 'Marketing')).toHaveAttribute(
+    'aria-pressed',
+    'true',
+  )
+  await watch.click()
+  await page.getByRole('link', { name: 'Use template' }).click()
+  await expect(page.locator('.template-preview')).toBeVisible()
+  await expect(page.getByLabel('Project name')).toHaveValue(
+    'Coffee passport copy',
+  )
+  expect((await draft(page)).zones).toEqual([])
+})

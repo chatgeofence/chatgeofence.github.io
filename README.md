@@ -28,6 +28,12 @@ Use the project name menu → **Move project** to reposition the whole layout la
 
 Recipes are in `studio/templates.js`. Each returns a standard Studio project. Test new examples with a walkthrough in `tests/template-routes.js`. The optional `node tests/templates-live.mjs` runs these steps on the linked Supabase project and ends each walk. Only use it on a project you administer and remove the printed disposable test account afterward.
 
+### Coffee Passport demo
+
+[Watch the one-minute walkthrough](https://geofence.chat/#templates/coffee-passport/demo) or use **Watch demo** on the Coffee passport card under Marketing. Only that card has a demo. The gallery loads a small cover image, and the silent MP4 loads when the viewer opens the player. The Studio map and phone are illustrations. The stops, permissions and points come from the actual project simulation. The **Use template** link leads to the regular preview without changing the active draft.
+
+The original vector scenes live in `scripts/coffee/`. Edit the timeline in `film.js`. With the project dependencies and Playwright Chromium installed, run `node scripts/render-coffee.mjs --stills 2 8 14 34 55` for previews in `node_modules/.cache/coffee-film/`. Render the full 1280 × 720, 24 fps video and cover locally with `node scripts/render-coffee.mjs` and FFmpeg with libx264. Set `FFMPEG` to the executable path if needed. The renderer reads the local fonts and template, and the website serves the finished files. Run `npm run stage` after updating them.
+
 ## Place a geofence by address
 
 Choose **Address** next to Draw zone, or **add by address** on a blank map. Submit a street address with city and state, a public place name, or latitude and longitude. Check the match and tap the preview to adjust its center if needed. Pick a circle, square, wide rectangle or tall rectangle, choose a size and select **Add geofence**. Sizes are in feet. Circle sizes are diameters. **Center map only** jumps to the result without adding anything. To move an existing zone, select it and use **Move by address**. Keep the original outline or select a new preset. Its ID, rules and variables stay intact.
