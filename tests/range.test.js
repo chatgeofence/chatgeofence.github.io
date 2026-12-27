@@ -1,6 +1,36 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import worker, { rangeOf } from '../worker.js'
+test('public links use the secure apex and keep their query parameters', async () => {
+  for (const origin of [
+    'http://geofence.chat',
+    'http://www.geofence.chat',
+    'https://www.geofence.chat',
+  ]) {
+    const response = await worker.fetch(
+      new Request(origin + '/?code=a%2Bb&from=studio'),
+    )
+    assert.equal(response.status, 301)
+    assert.equal(
+      response.headers.get('location'),
+      'https://geofence.chat/?code=a%2Bb&from=studio',
+    )
+  }
+})
+test('the secure apex and Cloudflare preview serve the site without a redirect', async () => {
+  const env = { ASSETS: { fetch: () => new Response('home') } }
+  for (const name of [
+    'geofence.chat',
+    'geofence-studio.chatgeofence.workers.dev',
+  ]) {
+    const response = await worker.fetch(
+      new Request('https://' + name + '/'),
+      env,
+    )
+    assert.equal(response.status, 200)
+    assert.equal(await response.text(), 'home')
+  }
+})
 test('single ranges, suffix, open end, clipping and invalid ranges', () => {
   assert.deepEqual(rangeOf('bytes=0-1', 10), [0, 1])
   assert.deepEqual(rangeOf('bytes=-3', 10), [7, 9])

@@ -1,0 +1,2 @@
+# Pages HTML cached before the DNS move still requests these paths.
+/studio-assets/* /assets/:splat 200

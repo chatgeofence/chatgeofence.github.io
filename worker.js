@@ -1,6 +1,6 @@
 import sizes from './scripts/film-sizes.json' with { type: 'json' }
 // Some static asset responses ignore Range. Mobile players need byte
-// ranges to seek. Only the demo films need this route.
+// ranges to seek.
 export function rangeOf(header, size) {
   const parts = /^bytes=(\d*)-(\d*)$/i.exec(header.trim())
   if (!parts || !(parts[1] || parts[2])) return null
@@ -36,6 +36,18 @@ async function sendBytes(body, writer, start, end) {
 
 export default {
   async fetch(request, env, ctx) {
+    // Keep drafts, sign-in callbacks and invitations on the original origin.
+    // The browser carries the fragment through this redirect.
+    const url = new URL(request.url)
+    if (
+      url.hostname === 'www.geofence.chat' ||
+      (url.hostname === 'geofence.chat' && url.protocol === 'http:')
+    ) {
+      url.protocol = 'https:'
+      url.hostname = 'geofence.chat'
+      url.port = ''
+      return Response.redirect(url.href, 301)
+    }
     const file = await env.ASSETS.fetch(request)
     if (
       file.status !== 200 ||
@@ -43,8 +55,7 @@ export default {
     )
       return file
     const size =
-      Number(file.headers.get('content-length')) ||
-      sizes[new URL(request.url).pathname]
+      Number(file.headers.get('content-length')) || sizes[url.pathname]
     if (
       !size ||
       !Number.isSafeInteger(size) ||
