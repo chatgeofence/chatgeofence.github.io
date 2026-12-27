@@ -9,9 +9,20 @@ minimum_password_length = 12
 
 [auth.email]
 enabled = true
-enable_confirmations = false
+enable_confirmations = true
 secure_password_change = true
 require_current_password = true
+otp_length = 8
+otp_expiry = 900
+max_frequency = "1m0s"
+
+[auth.email.template.confirmation]
+subject = "Confirm your Geofence.chat account"
+content_path = "./supabase/templates/confirmation.html"
+
+[auth.email.template.recovery]
+subject = "Reset your Geofence.chat password"
+content_path = "./supabase/templates/recovery.html"
 
 [auth.hook.before_user_created]
 enabled = true

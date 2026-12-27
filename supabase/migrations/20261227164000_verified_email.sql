@@ -1,7 +1,6 @@
--- Optional cutover, intentionally outside migrations. Do not apply until
--- custom SMTP, email confirmation and the exact return URL are configured.
+-- Enable email confirmations and configure the mail provider before upgrading
+-- an existing username-only site. New installations must do so before launch.
 -- Replacing this before-create hook leaves existing login identities unchanged.
-begin;
 create or replace function public.check_studio_name(event jsonb) returns jsonb
 language plpgsql stable security invoker set search_path = '' as $$
 declare
@@ -24,4 +23,3 @@ begin
  end if;
 end;
 $test$;
-commit;

@@ -17,13 +17,17 @@ function Root() {
     )
     const query = new URLSearchParams(location.search)
     const code = query.get('code')
-    if (code || query.has('error_description')) {
+    const fragment = new URLSearchParams(location.hash.slice(1))
+    const failed = [query, fragment].some(
+      (params) => params.has('error_description') || params.has('error_code'),
+    )
+    if (code || failed) {
       history.replaceState(null, '', location.pathname)
       const finish = (p) => {
         history.replaceState(null, '', location.pathname + '#' + p)
         navigate(p)
       }
-      if (code)
+      if (code && !failed)
         db.auth
           .exchangeCodeForSession(code)
           .then(({ data, error }) =>

@@ -999,3 +999,27 @@ a.solid:hover {
     padding: 5px;
   }
 }
+
+.address-notice {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  border-radius: 12px;
+  padding: 14px;
+  background: #e3f6f1;
+  color: #006657;
+  overflow-wrap: anywhere;
+}
+.address-notice svg {
+  flex-shrink: 0;
+}
+.email-check input[name='code'] {
+  font-size: 22px;
+  letter-spacing: 0.15em;
+  text-align: center;
+  font-variant-numeric: tabular-nums;
+}
+.email-check input[name='code']::placeholder {
+  letter-spacing: normal;
+  font-size: 16px;
+}

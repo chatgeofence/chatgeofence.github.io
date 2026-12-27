@@ -97,7 +97,11 @@ test('new visitors, saved draft, tutorial and contact', async ({ page }) => {
   await page
     .getByRole('button', { name: 'Create account', exact: true })
     .click()
-  await expect(page.getByLabel('Username')).toBeVisible()
+  await expect(
+    page.getByLabel(
+      process.env.VITE_EMAIL_AUTH !== 'false' ? 'Email address' : 'Username',
+    ),
+  ).toBeVisible()
   await page.keyboard.press('Escape')
   await expect(page.locator('dialog')).toHaveCount(0)
 })

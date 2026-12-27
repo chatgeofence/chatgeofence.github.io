@@ -5,11 +5,23 @@ import { db, result, accountName, usernameAddress } from './cloud'
 import { Modal, CopyButton } from './Pages'
 import { validate } from './model'
 import { Dashboard, stamp } from './Dashboard'
+import { EmailCheck } from './EmailCheck'
 
-// Enable only after the corresponding Auth provider and redirect URLs are ready.
-const emailAuth = import.meta.env.VITE_EMAIL_AUTH === 'true'
+// Email signup is the default. The legacy build is only for username-only servers.
+const emailAuth = import.meta.env.VITE_EMAIL_AUTH !== 'false'
 const googleAuth = import.meta.env.VITE_GOOGLE_AUTH === 'true'
-const redirectTo = location.origin + location.pathname
+const redirectTo = import.meta.env.DEV
+  ? location.origin + location.pathname
+  : 'https://geofence.chat/'
+function sendAgain(email, purpose) {
+  return purpose === 'recovery'
+    ? db.auth.resetPasswordForEmail(email, { redirectTo })
+    : db.auth.resend({
+        type: 'signup',
+        email,
+        options: { emailRedirectTo: redirectTo },
+      })
+}
 const invalidLink =
   'That link expired or was opened in another browser. Request a new link and use it here.'
 
@@ -32,6 +44,7 @@ export function Account({
         ? 'reset'
         : 'signin',
   )
+  const [pending, check] = useState(null)
   const [list, show] = useState(null),
     [walks, update] = useState(null),
     [ticket, pick] = useState('')
@@ -43,6 +56,7 @@ export function Account({
   const usernameOnly = register && !emailAuth
   const askEmail = forgot || (register && emailAuth)
   function change(next) {
+    check(null)
     switchForm(next)
     fail('')
     tell('')
@@ -75,11 +89,31 @@ export function Account({
   useEffect(() => {
     if (user) run(refresh)
   }, [user?.id, mode])
+  function verify(address, purpose, justSent = true) {
+    fail('')
+    tell('')
+    check({ address, purpose, waitUntil: justSent ? Date.now() + 60000 : 0 })
+  }
+  function signedIn(purpose) {
+    change(purpose === 'recovery' ? 'reset' : 'signin')
+    if (purpose === 'recovery') return
+    if (mode !== 'walks') setMode('projects')
+    if (
+      ['signup', 'signin', 'auth-error', 'recovery'].includes(
+        location.hash.slice(1),
+      )
+    )
+      location.hash = 'dashboard'
+  }
   function submit(e) {
     e.preventDefault()
     const fields = new FormData(e.currentTarget)
     const password = fields.get('password')
     run(async () => {
+      if (isNew && new TextEncoder().encode(password).length > 72)
+        throw Error(
+          'Use a shorter password. Some characters take more than one byte.',
+        )
       if (isNew && password !== fields.get('repeat'))
         throw Error('Passwords do not match.')
       if (changing || recover) {
@@ -96,8 +130,7 @@ export function Account({
             ...(changing ? { current_password: fields.get('current') } : {}),
           }),
         )
-        change('signin')
-        if (recover) location.hash = 'dashboard'
+        signedIn('changed')
         tell('Password changed.')
         return
       }
@@ -106,11 +139,10 @@ export function Account({
       if (askEmail && email.endsWith('.invalid'))
         throw Error('Use a working email address.')
       if (forgot) {
-        await result(db.auth.resetPasswordForEmail(email, { redirectTo }))
-        change('signin')
-        tell(
-          'If that email is registered, open the reset link in this browser.',
-        )
+        const { error } = await sendAgain(email, 'recovery')
+        if (error && error.status !== 429)
+          throw Error('Couldn’t request a reset email. Please try again later.')
+        verify(email, 'recovery')
         return
       }
       const signed = register
@@ -120,6 +152,18 @@ export function Account({
             ...(emailAuth ? { options: { emailRedirectTo: redirectTo } } : {}),
           })
         : await db.auth.signInWithPassword({ email, password })
+      if (emailAuth && signed.error?.code === 'email_not_confirmed') {
+        verify(email, 'signup', false)
+        return
+      }
+      if (
+        emailAuth &&
+        register &&
+        signed.error?.code === 'user_already_exists'
+      ) {
+        verify(email, 'signup')
+        return
+      }
       if (signed.error)
         throw Error(
           signed.error.code === 'user_already_exists'
@@ -129,18 +173,32 @@ export function Account({
               : signed.error.message,
         )
       if (register && emailAuth && !signed.data.session) {
-        change('signin')
-        tell('Check your inbox and open the confirmation link in this browser.')
+        verify(email, 'signup')
         return
       }
       if (!signed.data.session)
         throw Error('Unable to sign in. Please try again.')
-      switchForm('signin')
-      if (mode !== 'walks') setMode('projects')
-      if (['signup', 'signin', 'auth-error'].includes(location.hash.slice(1)))
-        location.hash = 'dashboard'
+      signedIn('login')
     })
   }
+  if (pending && !user)
+    return (
+      <Modal
+        title={
+          pending.purpose === 'recovery'
+            ? 'Check your email'
+            : 'Confirm your email'
+        }
+        close={close}
+      >
+        <EmailCheck
+          {...pending}
+          resend={sendAgain}
+          verified={signedIn}
+          cancel={() => change('signin')}
+        />
+      </Modal>
+    )
   const title = changing
     ? 'Change password'
     : recover
@@ -172,8 +230,10 @@ export function Account({
             <>
               <p>
                 {forgot
-                  ? 'Request a link to reset an email account. Username-only accounts have no recovery email.'
-                  : 'Save projects privately, test on phones and manage published maps.'}
+                  ? 'Enter the email you registered with. Username-only accounts don’t have a recovery email.'
+                  : register && emailAuth
+                    ? 'We’ll send you a code to confirm your email. Already have a username? Sign in to keep your projects.'
+                    : 'Save projects privately, test on phones and manage published maps.'}
               </p>
               <label>
                 {askEmail
