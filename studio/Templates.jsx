@@ -23,8 +23,7 @@ import { allEntities } from './visibility'
 import { Brand, Modal } from './Pages'
 import { MapCanvas } from './Canvas'
 import Address from './Address'
-import coffeeVideo from './media/coffee-passport.mp4?url'
-import coffeeCover from './media/coffee-passport.jpg'
+import { walkthroughs } from './walkthroughs.js'
 import './templates.css'
 
 const icons = {
@@ -289,12 +288,26 @@ function TemplatePreview({ template: t, start, close, backup }) {
   )
 }
 
-const coffeeDemo = 'coffee-passport/demo'
+// This glob resolves URLs at build time. A video element is mounted only
+// for the demo the viewer opens.
+const media = import.meta.glob('./media/*.{jpg,mp4}', {
+  query: '?url',
+  import: 'default',
+  eager: true,
+})
+function filmFor(slug) {
+  const path = './media/' + slug
+  const video = media[path + '.mp4'],
+    cover = media[path + '.jpg']
+  if (video && cover) return { video, cover }
+}
 function elapsed(seconds) {
   const whole = Math.floor(seconds)
   return Math.floor(whole / 60) + ':' + String(whole % 60).padStart(2, '0')
 }
-function CoffeeDemo() {
+function TemplateDemo({ template: t }) {
+  const preview = '#templates/' + t.slug
+  const script = walkthroughs[t.slug]
   const player = React.useRef()
   const [ended, setEnded] = useState(false)
   const [failed, setFailed] = useState(false)
@@ -344,7 +357,7 @@ function CoffeeDemo() {
   const Icon = ended ? RotateCcw : playing ? Pause : Play
   return (
     <Modal
-      title="Coffee passport"
+      title={t.title}
       close={() => {
         location.hash = 'templates'
       }}
@@ -353,13 +366,13 @@ function CoffeeDemo() {
         <div className="film-screen">
           <video
             ref={player}
-            src={coffeeVideo}
-            poster={coffeeCover}
+            src={t.film.video}
+            poster={t.film.cover}
             autoPlay
             playsInline
             muted
-            aria-label="Coffee passport, a one-minute animated walkthrough"
-            aria-describedby="coffee-story"
+            aria-label={t.title + ', a one-minute animated walkthrough'}
+            aria-describedby="film-story"
             onTimeUpdate={(e) => seek(e.currentTarget.currentTime)}
             onSeeked={(e) => setEnded(e.currentTarget.ended)}
             onClick={(e) => {
@@ -376,8 +389,8 @@ function CoffeeDemo() {
           {time > 56 && (
             <a
               className="film-end"
-              aria-label="Open Coffee passport"
-              href="#templates/coffee-passport"
+              aria-label={'Open ' + t.title}
+              href={preview}
               tabIndex={-1}
             />
           )}
@@ -426,26 +439,42 @@ function CoffeeDemo() {
         {failed && (
           <p role="alert">
             Video unavailable in this browser.{' '}
-            <a href={coffeeVideo}>Open the MP4</a>
+            <a href={t.film.video}>Open the MP4</a>
           </p>
         )}
         <div className="film-actions">
           <small>1 minute · Silent demo</small>
-          <a href="#templates/coffee-passport" className="solid">
+          <a href={preview} className="solid">
             Use template
             <ArrowRight />
           </a>
         </div>
         <details>
           <summary>Video description</summary>
-          <p id="coffee-story">
-            Taster walks through a miniature Austin neighborhood. On the Studio
-            map, the purple marker enters Roast bar, then Cold brew. Each visit
-            adds a stamp and 10 points to Taster’s passport. Either café can
-            come first. Collecting both stamps opens the Tasting notes chat. At
-            Rewards, Taster earns another 20 points, shows the offer to the host
-            and receives a sample coffee.
-          </p>
+          <div id="film-story">
+            {script ? (
+              <ol>
+                {script.beats.map((beat, i) => (
+                  <li key={i}>
+                    <strong>
+                      {beat.who} · {beat.where}
+                      {beat.time ? ' · ' + beat.time + ' Austin time' : ''}
+                    </strong>{' '}
+                    {beat.caption}
+                  </li>
+                ))}
+              </ol>
+            ) : (
+              <p>
+                Taster walks through a miniature Austin neighborhood. On the
+                Studio map, the purple marker enters Roast bar, then Cold brew.
+                Each visit adds a stamp and 10 points to Taster’s passport.
+                Either café can come first. Collecting both stamps opens the
+                Tasting notes chat. At Rewards, Taster earns another 20 points,
+                shows the offer to the host and receives a sample coffee.
+              </p>
+            )}
+          </div>
         </details>
       </div>
     </Modal>
@@ -462,6 +491,7 @@ export default function Templates({ start, backup, slug }) {
         return {
           ...t,
           project,
+          film: filmFor(t.slug),
           keywords: [t.title, t.topic, t.summary, t.guide, contents(project)]
             .join(' ')
             .toLowerCase(),
@@ -469,7 +499,8 @@ export default function Templates({ start, backup, slug }) {
       }),
     [],
   )
-  const selected = templates.find((t) => t.slug === slug)
+  const selected = catalog.find((t) => t.slug === slug)
+  const demo = catalog.find((t) => t.film && slug === t.slug + '/demo')
   const matches = catalog.filter(
     (t) =>
       (!topic || topic === t.topic) &&
@@ -563,8 +594,8 @@ export default function Templates({ start, backup, slug }) {
                       aria-label={'Preview ' + t.title}
                     >
                       <div className="template-art">
-                        {t.slug === 'coffee-passport' ? (
-                          <img src={coffeeCover} loading="lazy" alt="" />
+                        {t.film ? (
+                          <img src={t.film.cover} loading="lazy" alt="" />
                         ) : (
                           <Sketch project={t.project} />
                         )}
@@ -585,13 +616,13 @@ export default function Templates({ start, backup, slug }) {
                         </div>
                       </div>
                     </a>
-                    {t.slug === 'coffee-passport' && (
+                    {t.film && (
                       <button
                         type="button"
-                        className="watch-coffee"
-                        aria-label="Watch Coffee passport demo, 1 minute"
+                        className="watch-demo"
+                        aria-label={'Watch ' + t.title + ' demo, 1 minute'}
                         onClick={() => {
-                          location.hash = 'templates/' + coffeeDemo
+                          location.hash = 'templates/' + t.slug + '/demo'
                         }}
                       >
                         <Play fill="currentColor" />
@@ -619,7 +650,7 @@ export default function Templates({ start, backup, slug }) {
             </button>
           </div>
         )}
-        {slug === coffeeDemo && <CoffeeDemo />}
+        {demo && <TemplateDemo key={demo.slug} template={demo} />}
         {selected && (
           <TemplatePreview
             key={slug}

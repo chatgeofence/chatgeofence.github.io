@@ -1,5 +1,7 @@
 import {
   ink,
+  cream,
+  teal,
   paper,
   gold,
   blush,
@@ -24,13 +26,17 @@ const hair = '#382334',
   skin = '#c36c45',
   sun = '#e59562',
   shade = '#a5543d'
-export function portrait(t) {
+export function portrait(t, outfit) {
+  const sun = outfit?.skin || '#e59562',
+    hair = outfit?.hair || '#382334'
   // Profile of Taster. The same silhouette is used on the Studio map.
   dot(-7, -6, 31, hair)
-  dot(-28, -31, 17, hair)
-  dot(-22, -37, 14, hair)
-  oval(-26, -36, 10, 6, '#58343e', -0.5)
-  path('M-26 -21 Q-18 -33 -6 -31', null, gold, 6)
+  if (!outfit?.hat) {
+    dot(-28, -31, 17, hair)
+    dot(-22, -37, 14, hair)
+    oval(-26, -36, 10, 6, '#58343e', -0.5)
+    path('M-26 -21 Q-18 -33 -6 -31', null, gold, 6)
+  }
   path(
     'M-14 -18 Q3 -33 20 -18 Q26 -14 26 0 L32 6 Q33 10 26 10 Q23 28 8 28 Q-9 28 -15 8Z',
     sun,
@@ -39,6 +45,15 @@ export function portrait(t) {
     'M-19 14 Q-22 7 -18 -17 Q-6 -41 22 -23 Q14 -13 -4 -12 Q-5 0 -15 6Z',
     hair,
   )
+  if (outfit?.hat) {
+    const helmet = outfit.hat === 'hard'
+    path('M-38 -10 Q-36 -43 -8 -44 Q21 -44 26 -12Z', outfit.hatColor)
+    path('M-28 -14 Q-23 -37 -10 -41 Q-13 -31 -11 -13Z', '#ffffff3a')
+    if (helmet) box(-20, -47, 13, 31, gold, 5)
+    box(helmet ? -39 : -8, -16, helmet ? 77 : 52, 9, outfit.hatColor, 5)
+    line(-8, -12, 34, -12, '#ffffff69', 3)
+    if (outfit.hat === 'cap') dot(-8, -44, 4, paper)
+  }
   dot(-9, 5, 7, skin)
   dot(-8, 13, 3, gold)
   oval(7, 10, 7, 4, '#d85e43', 0.12)
@@ -72,7 +87,10 @@ export function taster(
   stride = 0,
   raise = 0,
   handoff = 0,
+  outfit,
 ) {
+  const sun = outfit?.skin || '#e59562'
+  const jacket = outfit?.color || purple
   // The stance foot travels back at a constant speed and the swing foot clears the ground.
   group(
     x,
@@ -131,7 +149,13 @@ export function taster(
               [hx, hy],
             ],
             null,
-            back ? '#593398' : '#966cdd',
+            outfit
+              ? back
+                ? outfit.dark
+                : jacket
+              : back
+                ? '#593398'
+                : '#966cdd',
             17,
           )
           if (!back && !handoff && hand > 0.05)
@@ -153,20 +177,34 @@ export function taster(
         box(-6, -165, 19, 30, skin, 8)
         path(
           'M-6 -149 Q18 -150 22 -132 L28 -80 Q1 -70 -28 -82 L-21 -128 Q-21 -142 -6 -149',
-          purple,
+          jacket,
         )
-        path('M-14 -143 L14 -135 L23 -87 Q8 -81 -12 -88', '#8761d8')
+        path(
+          'M-14 -143 L14 -135 L23 -87 Q8 -81 -12 -88',
+          outfit ? '#ffffff26' : '#8761d8',
+        )
         path('M-15 -147 L22 -87', null, '#532c41', 5)
         box(1, -107, 32, 28, '#c56827', 7)
         box(0, -109, 34, 14, gold, 6)
         dot(17, -96, 2.7, paper)
         sleeve(false)
-        group(5, -175, () => portrait(t), 1, 0.07 * arm + 0.21 * raise)
-        path('M-22 -148 Q1 -135 20 -147 L21 -138 Q2 -126 -24 -138Z', '#ff8863')
-        path(
-          'M-17 -139 Q-37 -128 -57 -139 L-48 -147 L-52 -155 Q-39 -143 -19 -148',
-          blush,
-        )
+        group(5, -175, () => portrait(t, outfit), 1, 0.07 * arm + 0.21 * raise)
+        if (outfit?.vest) {
+          path('M-20 -147 Q0 -139 20 -146 L20 -137 Q3 -131 -20 -139Z', paper)
+          box(-17, -132, 13, 18, cream, 2)
+          line(-14, -126, -8, -126, teal, 2)
+          line(-14, -121, -9, -121, teal, 2)
+        } else {
+          path(
+            'M-22 -148 Q1 -135 20 -147 L21 -138 Q2 -126 -24 -138Z',
+            '#ff8863',
+          )
+          path(
+            'M-17 -139 Q-37 -128 -57 -139 L-48 -147 L-52 -155 Q-39 -143 -19 -148',
+            blush,
+          )
+        }
+        if (outfit?.prop) outfit.prop()
       })
     },
     s,

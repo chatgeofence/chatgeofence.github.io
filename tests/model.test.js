@@ -1,4 +1,6 @@
 import test from 'node:test'
+import { walkthroughs } from '../studio/walkthroughs.js'
+import { walkthrough } from '../scripts/films/simulation.js'
 import { topics, templates, createTemplate } from '../studio/templates.js'
 import { routes, checkStep } from './template-routes.js'
 import { defaults, ink, contrast } from '../studio/appearance.js'
@@ -515,3 +517,54 @@ for (const t of templates)
       assert.equal(check(now + 6.5 * 3600000), 0)
     }
   })
+
+test('film routes respect individual scores, timers and handoff rules', () => {
+  const endings = {
+    'cipher-trail': 75,
+    'color-relay': 35,
+    'split-signal': 40,
+    'flag-run': 60,
+    'mural-bingo': 40,
+    'sponsor-sprint': 55,
+  }
+  assert.deepEqual(
+    Object.keys(walkthroughs),
+    templates.map((t) => t.slug).filter((slug) => slug !== 'coffee-passport'),
+  )
+  for (const slug of Object.keys(walkthroughs)) {
+    const film = walkthrough(slug)
+    const { beats } = film
+    assert.ok(beats[film.cover])
+    assert.equal(beats.at(-1).after.person.score, endings[slug] || 0, slug)
+    for (const beat of beats) {
+      assert.match(beat.shots, /^[WMP]+$/)
+      assert.ok(beat.entry >= 0)
+      assert.ok(beat.after.person.visited.includes(beat.zone.id))
+      assert.equal(
+        beat.after.person.visited
+          .filter((id) => !beat.before.person.visited.includes(id))
+          .some((id) => id !== beat.zone.id),
+        false,
+        slug,
+      )
+    }
+    if (slug === 'shift-handover') {
+      assert.deepEqual(
+        beats.map((b) => b.after.rooms.length),
+        [0, 1, 1, 1, 0],
+      )
+      assert.match(beats[3].after.notes[0].note, /Night shift/)
+    }
+    if (slug === 'lunch-drop')
+      assert.deepEqual(
+        beats.map((b) => b.after.notes.length),
+        [1, 1, 0],
+      )
+    if (slug === 'parcel-relay')
+      assert.equal(beats.at(-1).after.view.zones.at(-1).vars.parcel, 'BOX-42')
+    if (slug === 'exhibit-transfer') {
+      assert.equal(beats[0].after.view.zones[1].active, false)
+      assert.equal(beats[0].departure.view.zones[1].active, true)
+    }
+  }
+})

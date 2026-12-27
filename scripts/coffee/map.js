@@ -34,7 +34,7 @@ const projectPoint = ([a, b]) => [
   224 - (b - y0) * 113000,
 ]
 const centers = stops.map((z) => projectPoint(center(z)))
-function blocks() {
+export function blocks() {
   box(-90, 0, 1500, 800, '#f7f7ef')
   group(
     440,

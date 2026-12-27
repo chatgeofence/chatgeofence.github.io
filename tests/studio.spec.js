@@ -1,4 +1,5 @@
 import { test, expect } from '@playwright/test'
+import { templates } from '../studio/templates.js'
 
 test('map, simulation, editor and JSON round trip', async ({ page }) => {
   const errors = []
@@ -610,7 +611,7 @@ test('phone visitors can preview a template, change its time zone and save it', 
   expect((await download).suggestedFilename()).toBe('market-day.json')
 })
 
-test('only Coffee passport offers the on-demand film and it opens the right template', async ({
+test('each template has an on-demand walkthrough and Coffee passport opens its editable copy', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 390, height: 844 })
@@ -623,7 +624,25 @@ test('only Coffee passport offers the on-demand film and it opens the right temp
     name: 'Watch Coffee passport demo, 1 minute',
   })
   await expect(watch).toHaveCount(1)
-  await expect(page.locator('.template-grid button')).toHaveCount(1)
+  await expect(page.locator('.template-grid button')).toHaveCount(
+    templates.length,
+  )
+  const galleries = await page
+    .locator('.template-slot')
+    .evaluateAll((cards) =>
+      cards.map((card) => [
+        card.querySelector('.template-card').hash,
+        card.querySelector('button').getAttribute('aria-label'),
+        new URL(card.querySelector('img').src).pathname.split('/').at(-1),
+      ]),
+    )
+  expect(galleries).toEqual(
+    templates.map((t) => [
+      '#templates/' + t.slug,
+      'Watch ' + t.title + ' demo, 1 minute',
+      t.slug + '.jpg',
+    ]),
+  )
   await expect(
     page.locator('.template-slot').filter({ has: watch }),
   ).toContainText('Coffee passport')
@@ -660,5 +679,27 @@ test('only Coffee passport offers the on-demand film and it opens the right temp
   await expect(page.getByLabel('Project name')).toHaveValue(
     'Coffee passport copy',
   )
+  expect((await draft(page)).zones).toEqual([])
+})
+
+test('direct video links keep the right film, description and project when switching stories', async ({
+  page,
+}) => {
+  await page.goto('/#templates/split-signal/demo')
+  const video = page.locator('video')
+  await expect(video).toHaveAttribute('src', /split-signal\.mp4$/)
+  await expect(page.getByText('Video description')).toBeVisible()
+  await page.getByText('Video description').click()
+  await expect(page.locator('#film-story')).toContainText('MOON')
+  await page.goto('/#templates/parcel-relay/demo')
+  await expect(video).toHaveAttribute('src', /parcel-relay\.mp4$/)
+  await expect(page.locator('#film-story')).toContainText('BOX-42')
+  await expect
+    .poll(() => video.evaluate((v) => v.currentTime), { timeout: 15000 })
+    .toBeGreaterThan(0)
+  await page.getByRole('link', { name: 'Use template' }).click()
+  await expect(page.getByLabel('Project name')).toHaveValue('Parcel relay copy')
+  await expect(video).toHaveCount(0)
+  await expect(page.locator('.template-zones')).toContainText('Delivery')
   expect((await draft(page)).zones).toEqual([])
 })

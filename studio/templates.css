@@ -403,7 +403,7 @@
   height: 100%;
   object-fit: cover;
 }
-.watch-coffee {
+.watch-demo {
   position: absolute;
   z-index: 1;
   top: 86px;
@@ -421,16 +421,16 @@
   font-size: 12px;
   font-weight: 650;
 }
-.watch-coffee .film-length {
+.watch-demo .film-length {
   border-left: 1px solid #ffffff70;
   padding-left: 7px;
   font-size: 11px;
 }
-.watch-coffee:hover,
-.watch-coffee:focus-visible {
+.watch-demo:hover,
+.watch-demo:focus-visible {
   background: #006655;
 }
-.watch-coffee svg.lucide {
+.watch-demo svg.lucide {
   width: 13px;
   height: 13px;
 }
@@ -476,17 +476,28 @@
   cursor: pointer;
   width: fit-content;
 }
+.template-film details ol {
+  padding-left: 20px;
+  line-height: 1.5;
+}
+.template-film details li + li {
+  margin-top: 7px;
+}
+.template-film details li strong {
+  display: block;
+  color: #223d49;
+}
 .template-film details p {
   font-size: 14px;
   margin: 8px 0 0;
 }
 @media (min-width: 1081px) and (max-width: 1230px) {
-  .watch-coffee {
+  .watch-demo {
     top: 69px;
   }
 }
 @media (max-width: 535px) {
-  .watch-coffee {
+  .watch-demo {
     top: auto;
     bottom: 9px;
     left: 16%;
@@ -494,7 +505,7 @@
     padding: 7px 9px;
     gap: 4px;
   }
-  .watch-coffee .film-length {
+  .watch-demo .film-length {
     display: none;
   }
   .sheet:has(.template-film) .sheet-body > .row {
@@ -512,7 +523,7 @@
   }
 }
 @media (max-width: 359px) {
-  .watch-coffee {
+  .watch-demo {
     font-size: 10px;
     padding: 7px 5px;
     gap: 3px;

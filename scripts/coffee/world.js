@@ -35,7 +35,7 @@ const shops = [
   ['#eddfff', '#a085c6', '#7350be', '#413768', '#a18ad5'],
   ['#ffe6a3', '#efaa56', '#da5b2a', '#873d36', '#f3965a'],
 ]
-function skyline(t) {
+export function skyline(t) {
   box(-600, -420, 2800, 1280, grad(-75, 455, '#91d6d1', '#fff2c5'))
   dot(292, 98, 76, '#ffdc7a')
   for (let j = 0; j < 6; j++) {
@@ -87,7 +87,7 @@ function skyline(t) {
     )
   }
 }
-function prism(x, y, w, d, h, top, front, side) {
+export function prism(x, y, w, d, h, top, front, side) {
   const q = slope
   poly(
     [
@@ -117,13 +117,13 @@ function prism(x, y, w, d, h, top, front, side) {
     top,
   )
 }
-function plane(x, y, side, fn) {
+export function plane(x, y, side, fn) {
   group(x, y, () => {
     c.transform(1, side ? -slope : slope, 0, 1, 0, 0)
     fn()
   })
 }
-function tree(x, y, s, t, kind = 0) {
+export function tree(x, y, s, t, kind = 0) {
   group(
     x,
     y,
@@ -174,7 +174,7 @@ function tree(x, y, s, t, kind = 0) {
     s,
   )
 }
-function plant(x, y, s) {
+export function plant(x, y, s) {
   group(
     x,
     y,
@@ -196,7 +196,7 @@ function plant(x, y, s) {
     s,
   )
 }
-function windowPane(x, y, w, h, shade) {
+export function windowPane(x, y, w, h, shade) {
   box(x - 5, y - 5, w + 10, h + 10, cream, 3)
   box(x, y, w, h, shade, 2)
   box(x + 5, y + 5, w - 10, h - 10, grad(y, h, '#184952', '#58a898'))
@@ -225,7 +225,7 @@ function windowPane(x, y, w, h, shade) {
     )
   }
 }
-function neighbors(t) {
+export function neighbors(t) {
   for (let j = 0; j < 3; j++) {
     const x = -685 + j * 261,
       y = slope * x - 8
@@ -399,7 +399,7 @@ function shop(index, name, t, reach) {
   plant(-22, 18, 0.83)
 }
 
-function lane(y, w, color) {
+export function lane(y, w, color) {
   plane(-1100, y - 1100 * slope, false, () => box(0, 0, 2600, w, color))
 }
 function patio(t, col) {
