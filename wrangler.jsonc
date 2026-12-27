@@ -5,6 +5,16 @@
   "workers_dev": true,
   "preview_urls": false,
   "main": "worker.js",
+  "routes": [
+    {
+      "pattern": "geofence.chat/*",
+      "zone_name": "geofence.chat",
+    },
+    {
+      "pattern": "www.geofence.chat/*",
+      "zone_name": "geofence.chat",
+    },
+  ],
   "assets": {
     "directory": "./dist",
     "binding": "ASSETS",

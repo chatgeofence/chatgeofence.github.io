@@ -36,15 +36,15 @@ Use `tests/creator.sql` in the SQL editor to exercise authorization, scheduling,
 3. For GitHub Pages, commit source, index.html, studio-assets and scripts/film-sizes.json together and push to main. A push to GitHub updates Pages independently of the Wrangler deployment. Leave CNAME and .nojekyll in place while Pages is the fallback. For a rollback, redeploy a known-good build and revert the corresponding Pages release. Preserve database history and saved copies.
 4. The two origins share account snapshots. Browser drafts and sessions are local to each origin. Use **Save a copy** or **Export JSON** before moving between sites.
 
-## Move the domain
+## Domain and HTTPS
 
-Namecheap remains the registrar. Until Cloudflare is authoritative, keep the live Pages records and check both deployments independently.
+Namecheap remains the registrar. Cloudflare hosts DNS for geofence.chat on the Free plan. Namecheap free forwarding depends on its nameservers. The dedicated Gmail inbox is independent.
 
-1. Onboard geofence.chat as a full zone on the Free plan. Review the DNS scan against the Namecheap records. Keep the four GitHub Pages apex A records, the www CNAME to chatgeofence.github.io and the GitHub ownership TXT record. Keep these website records DNS-only during the transition. Review any other records, including SPF, mail and DNSSEC, before switching. Namecheap free forwarding depends on its nameservers. The dedicated Gmail inbox is independent.
-2. Enter only the nameservers assigned to this specific zone under Namecheap → Domain → Nameservers → Custom DNS. Confirm that Cloudflare reports Active and both HTTPS hosts still work.
-3. Check that Cloudflare can present a trusted certificate for both hosts before switching website traffic. The certificate served by Pages and the one for workers.dev do not verify that step. Cloudflare issues [Universal SSL](https://developers.cloudflare.com/ssl/edge-certificates/universal-ssl/enable-universal-ssl/) after zone activation.
-4. Use separate Worker custom domain entries for geofence.chat and www.geofence.chat. Review `npx wrangler triggers deploy --dry-run --show-diff` and any record conflicts before confirming. Only the web records should change. Leave the ownership TXT and mail records in place. Never place a Cloudflare API token in the repository.
-5. Verify that www links, including a link to #studio, land on the secure apex. The Worker redirects the app entry point to keep drafts on one origin. The _redirects rule supports cached Pages HTML that still uses /studio-assets/. Test browser sign-in, location permissions, files, template movies and player invites. Keep Pages available during the transition.
+- The `geofence-studio` Worker has two [routes](https://developers.cloudflare.com/workers/configuration/routing/routes/) for `geofence.chat/*` and `www.geofence.chat/*`. These use the existing GitHub Pages records. Keep the four apex A records and the www CNAME to chatgeofence.github.io. The ownership TXT and mail records are separate.
+- Confirm [Universal SSL](https://developers.cloudflare.com/ssl/edge-certificates/universal-ssl/enable-universal-ssl/) for both names. To send traffic to the Worker, set the four A records and the www CNAME to **Proxied** in Cloudflare DNS. When set to **DNS only**, browsers go directly to Pages. Never place a Cloudflare API token in the repository.
+- Use `npx wrangler triggers deploy --dry-run --show-diff` to check route changes before applying them. Deploy website updates with `npm run deploy`. Keep GitHub Pages synchronized as a manual fallback and monitor its certificate separately.
+- Verify that www links, including a link to #studio, land on the secure apex. Check the HTTPS certificate, browser sign-in, location permissions, files, videos and player invites. The Worker serves its homepage from / with scripts under /assets/. The _redirects rule also supports Pages HTML that uses /studio-assets/.
+- To roll back a Worker release, redeploy a tested version. Before switching DNS back to **DNS only**, confirm the Pages origin has a valid certificate for both hosts and the correct build. Keep the Cloudflare nameservers unchanged.
 
 ## Enable verified email later
 
