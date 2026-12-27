@@ -1,23 +1,17 @@
 import React, { useState, useEffect } from 'react'
-import {
-  CloudUpload,
-  ArrowRight,
-  LockKeyhole,
-  Smartphone,
-  Trash2,
-  LogOut,
-  Play,
-} from 'lucide-react'
+import { ArrowRight, LockKeyhole, Smartphone, LogOut } from 'lucide-react'
 import { QRCodeSVG } from 'qrcode.react'
 import { db, result, accountName, usernameAddress } from './cloud'
 import { Modal, CopyButton } from './Pages'
 import { validate } from './model'
+import { Dashboard, stamp } from './Dashboard'
 
-const stamp = (t) =>
-  new Date(t).toLocaleString(undefined, {
-    dateStyle: 'medium',
-    timeStyle: 'short',
-  })
+// Enable only after the corresponding Auth provider and redirect URLs are ready.
+const emailAuth = import.meta.env.VITE_EMAIL_AUTH === 'true'
+const googleAuth = import.meta.env.VITE_GOOGLE_AUTH === 'true'
+const redirectTo = location.origin + location.pathname
+const invalidLink =
+  'That link expired or was opened in another browser. Request a new link and use it here.'
 
 export function Account({
   user,
@@ -29,14 +23,31 @@ export function Account({
   logout,
 }) {
   const [busy, setBusy] = useState(false),
-    [error, fail] = useState(''),
+    [error, fail] = useState(mode === 'auth-error' ? invalidLink : ''),
     [notice, tell] = useState('')
-  const [register, change] = useState(mode === 'signup'),
-    [list, show] = useState(null),
+  const [form, switchForm] = useState(
+    mode === 'signup'
+      ? 'signup'
+      : mode === 'recovery' && user && emailAuth
+        ? 'reset'
+        : 'signin',
+  )
+  const [list, show] = useState(null),
     [walks, update] = useState(null),
-    [ticket, pick] = useState(''),
-    [changing, toggle] = useState(false)
-  const run = async (f) => {
+    [ticket, pick] = useState('')
+  const register = form === 'signup',
+    forgot = form === 'forgot',
+    recover = form === 'reset',
+    changing = form === 'change'
+  const isNew = register || recover || changing
+  const usernameOnly = register && !emailAuth
+  const askEmail = forgot || (register && emailAuth)
+  function change(next) {
+    switchForm(next)
+    fail('')
+    tell('')
+  }
+  async function run(f) {
     setBusy(true)
     fail('')
     tell('')
@@ -69,54 +80,80 @@ export function Account({
     const fields = new FormData(e.currentTarget)
     const password = fields.get('password')
     run(async () => {
-      if ((register || changing) && password !== fields.get('repeat'))
+      if (isNew && password !== fields.get('repeat'))
         throw Error('Passwords do not match.')
-      if (changing) {
-        await result(
-          db.auth.signInWithPassword({
-            email: user.email,
-            password: fields.get('current'),
-          }),
-        )
+      if (changing || recover) {
+        if (changing)
+          await result(
+            db.auth.signInWithPassword({
+              email: user.email,
+              password: fields.get('current'),
+            }),
+          )
         await result(
           db.auth.updateUser({
             password,
-            current_password: fields.get('current'),
+            ...(changing ? { current_password: fields.get('current') } : {}),
           }),
         )
-        toggle(false)
+        change('signin')
+        if (recover) location.hash = 'dashboard'
         tell('Password changed.')
         return
       }
-      const credentials = {
-        email: usernameAddress(fields.get('username')),
-        password,
+      const name = fields.get('username').trim().toLowerCase()
+      const email = name.includes('@') ? name : usernameAddress(name)
+      if (askEmail && email.endsWith('.invalid'))
+        throw Error('Use a working email address.')
+      if (forgot) {
+        await result(db.auth.resetPasswordForEmail(email, { redirectTo }))
+        change('signin')
+        tell(
+          'If that email is registered, open the reset link in this browser.',
+        )
+        return
       }
-      const signed =
-        await db.auth[register ? 'signUp' : 'signInWithPassword'](credentials)
+      const signed = register
+        ? await db.auth.signUp({
+            email,
+            password,
+            ...(emailAuth ? { options: { emailRedirectTo: redirectTo } } : {}),
+          })
+        : await db.auth.signInWithPassword({ email, password })
       if (signed.error)
         throw Error(
           signed.error.code === 'user_already_exists'
-            ? 'That username is taken. Choose another or sign in.'
+            ? 'That login is taken. Choose another or sign in.'
             : signed.error.code === 'invalid_credentials'
-              ? 'Check your username and password.'
+              ? 'Check your login and password.'
               : signed.error.message,
         )
+      if (register && emailAuth && !signed.data.session) {
+        change('signin')
+        tell('Check your inbox and open the confirmation link in this browser.')
+        return
+      }
       if (!signed.data.session)
         throw Error('Unable to sign in. Please try again.')
-      if (mode === 'signup' || mode === 'account') setMode('projects')
-      tell(register ? 'Your account is ready.' : 'Signed in.')
+      switchForm('signin')
+      if (mode !== 'walks') setMode('projects')
+      if (['signup', 'signin', 'auth-error'].includes(location.hash.slice(1)))
+        location.hash = 'dashboard'
     })
   }
-  const title = !user
-    ? register
-      ? 'Create account'
-      : 'Sign in'
-    : changing
-      ? 'Change password'
-      : mode === 'walks'
-        ? 'Test on phones'
-        : 'My projects'
+  const title = changing
+    ? 'Change password'
+    : recover
+      ? 'Set a new password'
+      : user
+        ? mode === 'walks'
+          ? 'Test on phones'
+          : 'My projects'
+        : forgot
+          ? 'Reset password'
+          : register
+            ? 'Create account'
+            : 'Sign in'
   return (
     <Modal title={title} close={close}>
       {notice && (
@@ -129,36 +166,45 @@ export function Account({
           {error}
         </div>
       )}
-      {!user || changing ? (
-        <form onSubmit={submit} className="stack">
-          {!changing ? (
+      {!user || changing || recover ? (
+        <form key={form} className="stack" onSubmit={submit}>
+          {!changing && !recover ? (
             <>
               <p>
-                Save private project copies and start walk tests with your own
-                phone.
+                {forgot
+                  ? 'Request a link to reset an email account. Username-only accounts have no recovery email.'
+                  : 'Save projects privately, test on phones and manage published maps.'}
               </p>
               <label>
-                Username
+                {askEmail
+                  ? 'Email address'
+                  : usernameOnly || !emailAuth
+                    ? 'Username'
+                    : 'Username or email'}
                 <input
                   required
                   name="username"
-                  autoComplete="username"
+                  type={askEmail ? 'email' : 'text'}
+                  autoComplete={askEmail ? 'email' : 'username'}
                   minLength={3}
-                  maxLength={30}
-                  pattern="[A-Za-z0-9][A-Za-z0-9_\-]{2,29}"
-                  title="Start with a letter or number. Use 3–30 letters, numbers, hyphens or underscores."
+                  maxLength={usernameOnly ? 30 : 254}
+                  pattern={
+                    usernameOnly
+                      ? '[A-Za-z0-9][A-Za-z0-9_\\-]{2,29}'
+                      : undefined
+                  }
                   autoCapitalize="none"
                   spellCheck="false"
                 />
               </label>
-              {register && (
+              {usernameOnly && (
                 <small>
                   Use 3–30 letters, numbers, hyphens or underscores. Start with
                   a letter or number. Usernames ignore case.
                 </small>
               )}
             </>
-          ) : (
+          ) : changing ? (
             <label>
               Current password
               <input
@@ -168,21 +214,21 @@ export function Account({
                 autoComplete="current-password"
               />
             </label>
+          ) : null}
+          {!forgot && (
+            <label>
+              {changing || recover ? 'New password' : 'Password'}
+              <input
+                required
+                minLength={isNew ? 12 : 1}
+                maxLength={72}
+                type="password"
+                name="password"
+                autoComplete={isNew ? 'new-password' : 'current-password'}
+              />
+            </label>
           )}
-          <label>
-            {changing ? 'New password' : 'Password'}
-            <input
-              required
-              minLength={12}
-              maxLength={72}
-              type="password"
-              name="password"
-              autoComplete={
-                register || changing ? 'new-password' : 'current-password'
-              }
-            />
-          </label>
-          {(register || changing) && (
+          {isNew && (
             <>
               <label>
                 Repeat password
@@ -197,28 +243,60 @@ export function Account({
               </label>
               <small>
                 Use at least 12 characters. Save your login in a password
-                manager. There’s no email recovery for these accounts.
+                manager.
+                {usernameOnly || user?.email?.endsWith('@studio.invalid')
+                  ? ' There’s no email recovery for username accounts.'
+                  : ''}
               </small>
             </>
           )}
-          <button disabled={busy} className="primary">
+          <button className="primary" disabled={busy}>
             {busy ? 'Please wait…' : title}
             <ArrowRight />
           </button>
+          {googleAuth && !user && !forgot && (
+            <button
+              className="secondary"
+              type="button"
+              disabled={busy}
+              onClick={() =>
+                run(() =>
+                  result(
+                    db.auth.signInWithOAuth({
+                      provider: 'google',
+                      options: { redirectTo },
+                    }),
+                  ),
+                )
+              }
+            >
+              Continue with Google
+            </button>
+          )}
+          {emailAuth && !user && form === 'signin' && (
+            <button
+              type="button"
+              disabled={busy}
+              onClick={() => change('forgot')}
+            >
+              Forgot password?
+            </button>
+          )}
           <button
             type="button"
             disabled={busy}
             onClick={() => {
-              fail('')
-              if (changing) toggle(false)
-              else change(!register)
+              if (recover) close()
+              else change(form === 'signin' ? 'signup' : 'signin')
             }}
           >
-            {changing
+            {changing || recover
               ? 'Cancel'
               : register
                 ? 'Already registered? Sign in'
-                : 'Create account'}
+                : forgot
+                  ? 'Back to sign in'
+                  : 'Create account'}
           </button>
         </form>
       ) : (
@@ -229,8 +307,7 @@ export function Account({
               {accountName(user)}
             </span>
             <button disabled={busy} onClick={() => run(logout)}>
-              <LogOut />
-              Sign out
+              <LogOut /> Sign out
             </button>
           </div>
           {mode === 'walks' ? (
@@ -308,92 +385,22 @@ export function Account({
               <button onClick={() => setMode('projects')}>My projects</button>
             </>
           ) : (
-            <>
-              <div className="savecopy">
-                <small>Current draft</small>
-                <strong>{p.name}</strong>
-                <button
-                  className="primary"
-                  disabled={busy}
-                  onClick={() =>
-                    run(async () => {
-                      await result(
-                        db.from('projects').insert({ definition: validate(p) }),
-                      )
-                      await refresh()
-                      tell('Private copy saved.')
-                    })
-                  }
-                >
-                  <CloudUpload />
-                  Save a copy
-                </button>
-              </div>
-              <p>
-                Save a version to your account to open it on another device.
-                Later edits stay in this browser until you save again. You can
-                keep up to 100 copies.
-              </p>
-              <h3>Recent copies</h3>
-              {list?.length === 0 && <small>No copies yet.</small>}
-              {list?.map((c) => (
-                <div className="row copy" key={c.id}>
-                  <div className="grow">
-                    <strong>{c.title}</strong>
-                    <small>{stamp(c.created_at)}</small>
-                  </div>
-                  <button
-                    disabled={busy}
-                    className="secondary"
-                    onClick={() =>
-                      run(async () => {
-                        const { definition } = await result(
-                          db
-                            .from('projects')
-                            .select('definition')
-                            .eq('id', c.id)
-                            .single(),
-                        )
-                        if (openProject(validate(definition))) close()
-                      })
-                    }
-                  >
-                    Open
-                  </button>
-                  <button
-                    disabled={busy}
-                    title="Delete copy"
-                    onClick={() => {
-                      if (confirm('Permanently delete this saved copy?'))
-                        run(async () => {
-                          await result(
-                            db.from('projects').delete().eq('id', c.id),
-                          )
-                          await refresh()
-                        })
-                    }}
-                  >
-                    <Trash2 />
-                  </button>
-                </div>
-              ))}
-              <div className="row">
-                <button onClick={() => setMode('walks')}>
-                  <Play />
-                  Test on phones
-                </button>
-                <button
-                  onClick={() => {
-                    change(false)
-                    toggle(true)
-                    fail('')
-                    tell('')
-                  }}
-                >
-                  Change password
-                </button>
-              </div>
-            </>
+            <Dashboard
+              {...{
+                user,
+                p,
+                list,
+                busy,
+                run,
+                refresh,
+                tell,
+                openProject,
+                close,
+                setMode,
+                Invite,
+              }}
+              changePassword={() => change('change')}
+            />
           )}
         </>
       )}

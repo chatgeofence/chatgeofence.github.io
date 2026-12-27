@@ -16,6 +16,7 @@ import {
   Spline,
   Play,
   Cloud,
+  CalendarClock,
   Smartphone,
   MapPinned,
   X,
@@ -25,7 +26,7 @@ import {
 
 export function Brand() {
   return (
-    <a className="brand" href="#studio" aria-label="Geofence.chat Studio">
+    <a className="brand" href="#home" aria-label="Geofence.chat home">
       <span>
         <Waypoints />
       </span>
@@ -222,6 +223,11 @@ const steps = [
     'Try a walk test',
     'Sign in, then choose Test on phones and create a test. Start a new test to share later design changes. Give each person their own QR code or link. Open it on a phone, start location and keep the page visible. Inside an active zone, tap Leave a note to post a note or link. Choose who can see it and which places they must have visited. Tap Chat to see available rooms. Zone rooms close when you leave or pause location. Eligible players can read up to 30 recent messages per room, including ones sent before they joined. Keep role links private. Player notes, chat history and scores last for this walk. End the test to revoke links, or let it expire after 24 hours.',
   ],
+  [
+    CalendarClock,
+    'Publish for 30 days',
+    'In My projects, save a copy, then choose Publish beside that version. A publishing pass lets you start immediately or pick a local start within 90 days. Open Published to share private QR codes, extend by 30 days with another pass or end access early. Players keep their progress when you extend. Once a publication ends, publish a saved copy again for fresh invitations. Passes are by invitation during early access.',
+  ],
 ]
 export function Guide({ contact, example }) {
   const email = 'chatgeofence@gmail.com'
@@ -374,23 +380,23 @@ export function Guide({ contact, example }) {
               or Selected weekdays for a weekly routine. Enable Alert when it
               appears for a banner. Tap Sound off in the Player to enable a
               short beep. Alerts require an open, visible Player and a live
-              walk. Allow a few seconds for updates. Repeating a schedule does
-              not extend the 24-hour walk.
+              walk. Allow a few seconds for updates. Repeating a schedule leaves
+              the expiration time unchanged.
             </p>
           </section>
           <section className="privacy">
             <h2>What gets shared?</h2>
             <p>
-              The map uses OpenFreeMap tiles. During walk tests, phones check
-              GPS on the device. Supabase receives zone IDs, visit history,
-              notes, chat messages and scores. Your GPS coordinates stay on your
-              device. Anyone with a role link can act as that participant and
-              see zone boundaries, names, messages, copied values and shared
-              activity. The server filters the map, people, items, chats and
-              activity by role and reported visits. The organizer can open any
-              role link. Use sample data, keep links and exports private, and
-              only open attachments from people you trust. Walk tests cannot
-              verify someone’s physical presence.
+              The map uses OpenFreeMap tiles. During tests and published
+              sessions, phones check GPS on the device. Supabase receives zone
+              IDs, visit history, notes, chat messages and scores. Your GPS
+              coordinates stay on your device. Anyone with a role link can act
+              as that participant and see zone boundaries, names, messages,
+              copied values and shared activity. The server filters the map,
+              people, items, chats and activity by role and reported visits. The
+              organizer can open any role link. Use sample data, keep links and
+              exports private, and only open attachments from people you trust.
+              Walk tests cannot verify someone’s physical presence.
             </p>
             <a href="#contact">
               Contact Charles <ArrowRight />
@@ -414,6 +420,7 @@ export function Modal({ title, close, children }) {
       className="sheet"
       aria-label={title}
       onCancel={(e) => {
+        e.stopPropagation()
         e.preventDefault()
         close()
       }}

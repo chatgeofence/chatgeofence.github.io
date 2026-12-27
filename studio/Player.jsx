@@ -187,17 +187,23 @@ export function Player({ ticket }) {
         fail('')
       } catch (e) {
         if (closed) return
-        if (/ended|invalid/i.test(e.message)) {
+        if (/not started yet/i.test(e.message)) {
+          track(false)
+          set(null)
+          fail(
+            'This experience hasn’t started yet. This page will check again automatically.',
+          )
+        } else if (/ended|invalid/i.test(e.message)) {
           set(null)
           track(false)
           closed = true
-          fail('This walk test has ended or the link is invalid.')
+          fail('This experience has ended or the link is invalid.')
         } else {
           queue.current = null
           place(null)
           track(false)
           say('Location paused after a connection error.')
-          fail('Can’t refresh the walk test. Check your connection. Retrying…')
+          fail('Can’t refresh this experience. Check your connection. Retrying…')
         }
       } finally {
         busy = false
@@ -296,7 +302,7 @@ export function Player({ ticket }) {
     >
       <header>
         <Brand />
-        <small>Walk test</small>
+        <small>Player</small>
         {walk && typeof AudioContext !== 'undefined' && (
           <button
             className="alarm-sound"

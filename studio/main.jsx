@@ -1,5 +1,4 @@
 import React, { useState, useRef, useEffect } from 'react'
-import { createRoot } from 'react-dom/client'
 import {
   Map,
   Workflow,
@@ -73,8 +72,6 @@ import { ZoneItems, Discoveries } from './Items'
 import { Account } from './Account'
 import { Player } from './Player'
 import { db, result } from './cloud'
-import './style.css'
-import './studio.css'
 
 const Templates = React.lazy(() => import('./Templates.jsx'))
 const key = 'geofence.studio.v1'
@@ -387,6 +384,11 @@ function Inspector({
   )
 }
 
+export default function Workspace({ user, page }) {
+  if (page.startsWith('play/'))
+    return <Player key={page} ticket={page.slice(5)} />
+  return <App user={user} page={page} />
+}
 function App({ user, page }) {
   const storageKey = user ? key + '.' + user.id : key
   const [project, setProject] = useState(() => load(storageKey)),
@@ -409,6 +411,13 @@ function App({ user, page }) {
     timer = useRef()
   const [mode, setMode] = useState(null),
     [dismissed, dismiss] = useState(false)
+  useEffect(() => {
+    if (
+      ['dashboard', 'signin', 'signup', 'recovery', 'auth-error'].includes(page)
+    ) {
+      setMode({ dashboard: 'projects', signin: 'account' }[page] || page)
+    } else setMode(null)
+  }, [page])
   const [placement, place] = useState(null)
   const [itemsOpen, openItems] = useState(false)
   const [threads, setThreads] = useState({})
@@ -475,6 +484,7 @@ function App({ user, page }) {
   async function logout() {
     await result(db.auth.signOut({ scope: 'local' }))
     setMode(null)
+    location.hash = 'studio'
   }
   const kind = ['zones', 'people', 'rules'].find((k) =>
     p[k].some((e) => e.id === selected),
@@ -925,7 +935,10 @@ function App({ user, page }) {
               setMode,
               p: project,
               openProject: replace,
-              close: () => setMode(null),
+              close: () => {
+                setMode(null)
+                if (page !== 'studio') location.hash = 'studio'
+              },
               logout,
             }}
           />
@@ -1421,28 +1434,3 @@ function App({ user, page }) {
     </div>
   )
 }
-function Root() {
-  const [user, auth] = useState(undefined),
-    [hash, route] = useState(location.hash)
-  useEffect(() => {
-    const onNav = () => route(location.hash)
-    window.addEventListener('hashchange', onNav)
-    const { data } = db.auth.onAuthStateChange((event, session) =>
-      auth(session?.user || null),
-    )
-    return () => {
-      window.removeEventListener('hashchange', onNav)
-      data.subscription.unsubscribe()
-    }
-  }, [])
-  if (hash.startsWith('#play/'))
-    return <Player key={hash} ticket={hash.slice(6)} />
-  if (user === undefined)
-    return (
-      <div className="loading">
-        <Brand />
-      </div>
-    )
-  return <App user={user} page={hash.slice(1) || 'studio'} />
-}
-createRoot(document.getElementById('root')).render(<Root />)

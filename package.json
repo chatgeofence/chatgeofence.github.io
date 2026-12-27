@@ -2,11 +2,12 @@
   "name": "geofence-studio",
   "version": "1.0.0",
   "scripts": {
-    "test": "node --test tests/model.test.js",
+    "test": "node --test tests/model.test.js tests/range.test.js",
     "dev": "vite",
-    "build": "vite build",
+    "build": "vite build && node scripts/finish-build.js",
     "preview": "vite preview",
     "e2e": "playwright test",
+    "deploy": "npm run build && wrangler deploy",
     "stage": "npm run build && node scripts/stage-site.js"
   },
   "repository": {
@@ -32,11 +33,13 @@
     "maplibre-gl": "^6.23.1",
     "qrcode.react": "^4.2.0",
     "react": "^19.3.1",
-    "react-dom": "^19.3.1"
+    "react-dom": "^19.3.1",
+    "three": "^0.188.0"
   },
   "devDependencies": {
     "@playwright/test": "^1.66.1",
     "prettier": "^3.10.3",
-    "vite": "^8.4.6"
+    "vite": "^8.4.6",
+    "wrangler": "^4.177.0"
   }
 }

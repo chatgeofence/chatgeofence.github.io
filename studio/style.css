@@ -319,6 +319,8 @@ em {
   background: #f4f7f8;
 }
 .mapwrap,
+/* MapLibre loads with the lazy Studio bundle and sets position: relative. */
+.mapbase.maplibregl-map,
 .mapbase,
 .overlay,
 .grid {

@@ -12,7 +12,7 @@ test('map, simulation, editor and JSON round trip', async ({ page }) => {
     const box = await label(name).boundingBox()
     await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2)
   }
-  await page.goto('/')
+  await page.goto('/#studio')
   await click('Try demo')
   await expect(label('Garage')).toBeVisible()
   await click('Simulate')
@@ -59,7 +59,7 @@ test('map, simulation, editor and JSON round trip', async ({ page }) => {
 
 test('phone layout can simulate a move', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
-  await page.goto('/')
+  await page.goto('/#studio')
   await page.getByText('Try demo').click()
   await page.getByTitle('Simulate').click()
   const pt = await page
@@ -71,7 +71,7 @@ test('phone layout can simulate a move', async ({ page }) => {
 })
 
 test('new visitors, saved draft, tutorial and contact', async ({ page }) => {
-  await page.goto('/')
+  await page.goto('/#studio')
   await expect(page.locator('.welcome')).toBeVisible()
   await expect(page.locator('svg.overlay polygon')).toHaveCount(0)
   await page.getByRole('button', { name: 'New project' }).click()
@@ -106,7 +106,7 @@ test('a new project is explicit and cancel keeps the old work', async ({
   page,
 }) => {
   await page.setViewportSize({ width: 360, height: 720 })
-  await page.goto('/')
+  await page.goto('/#studio')
   await page.getByText('Try demo', { exact: true }).click()
   await page.getByTitle('Project layers').click()
   await page.getByText('New project', { exact: true }).click()
@@ -175,7 +175,7 @@ test('address search is explicit, preview is reversible and a preset needs no dr
       },
     })
   })
-  await page.goto('/')
+  await page.goto('/#studio')
   await button(page, 'add by address').click()
   const search = page.getByLabel('Street address or place')
   await search.fill('unknown')
@@ -214,7 +214,7 @@ test('address search is explicit, preview is reversible and a preset needs no dr
 test('moving by address preserves the outline, variables and connections', async ({
   page,
 }) => {
-  await page.goto('/')
+  await page.goto('/#studio')
   await button(page, 'Try demo').click()
   await page.locator('.groups .entity').first().click()
   const original = await draft(page)
@@ -247,7 +247,7 @@ test('phone users can center the map or add a circle locally from coordinates', 
     if (r.url().includes('zone-address') || r.url().includes('photon.komoot'))
       searches++
   })
-  await page.goto('/')
+  await page.goto('/#studio')
   for (const action of ['Center map only', 'Add geofence']) {
     await button(page, 'Address').click()
     const field = page.getByLabel('Street address or place')
@@ -266,7 +266,7 @@ test('phone users can center the map or add a circle locally from coordinates', 
 test('items stay in the zone editor and respect personal prerequisites in simulation', async ({
   page,
 }) => {
-  await page.goto('/')
+  await page.goto('/#studio')
   const click = (name) =>
     page.getByRole('button', { name, exact: true }).click()
   await click('Try demo')
@@ -315,7 +315,7 @@ test('items stay in the zone editor and respect personal prerequisites in simula
 test('scheduled player visibility applies to maps, connectors and sidebar entries', async ({
   page,
 }) => {
-  await page.goto('/')
+  await page.goto('/#studio')
   const click = (name) =>
     page.getByRole('button', { name, exact: true }).click()
   await click('Try demo')
@@ -370,7 +370,7 @@ test('a project keeps its style and logo through edits, undo, reload and export'
 }) => {
   const click = (name) =>
     page.getByRole('button', { name, exact: true }).click()
-  await page.goto('/')
+  await page.goto('/#studio')
   await click('Try demo')
   await page.locator('.title').click()
   await click('Project style')
@@ -469,7 +469,7 @@ test('set chat rules, switch players, and restart with empty rooms', async ({
   const close = () => page.getByTitle('Close dialog').click()
   const label = (name) =>
     page.locator('svg.overlay text').filter({ hasText: name })
-  await page.goto('/')
+  await page.goto('/#studio')
   await click('Try demo')
   await page.locator('.title').click()
   await click('Chat rooms')
@@ -528,7 +528,7 @@ test('set chat rules, switch players, and restart with empty rooms', async ({
 test('browse, relocate, name and edit an independent copy of a template', async ({
   page,
 }) => {
-  await page.goto('/')
+  await page.goto('/#studio')
   await page.locator('.welcome').getByText('Templates').click()
   const cards = page.locator('.template-card')
   await expect(cards).toHaveCount(20)

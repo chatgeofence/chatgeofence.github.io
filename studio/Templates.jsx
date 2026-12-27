@@ -495,7 +495,12 @@ function TemplateDemo({ template: t }) {
 }
 
 export default function Templates({ start, backup, slug }) {
-  const [topic, choose] = useState('')
+  const [topic, choose] = useState(
+    () =>
+      topics.find(
+        (t) => slug === 'topic/' + t.name.toLowerCase().replaceAll(' ', '-'),
+      )?.name || '',
+  )
   const [query, search] = useState('')
   const catalog = useMemo(
     () =>

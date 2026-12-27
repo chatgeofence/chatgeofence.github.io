@@ -1,7 +1,7 @@
 import { defineConfig } from '@playwright/test'
 const remote = process.env.STUDIO_URL
 export default defineConfig({
-  testMatch: '**/studio.spec.js',
+  testMatch: '**/tests/*.spec.js',
   workers: 1,
   use: {
     baseURL: remote || 'http://127.0.0.1:4199',

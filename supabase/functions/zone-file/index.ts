@@ -4,6 +4,7 @@ Deno.serve(async (request) => {
   const origin = request.headers.get('origin') || ''
   if (
     origin !== 'https://geofence.chat' &&
+    origin !== 'https://geofence-studio.chatgeofence.workers.dev' &&
     !/^http:\/\/(?:localhost|127\.0\.0\.1):\d{1,5}$/.test(origin)
   )
     return new Response(null, { status: 403 })

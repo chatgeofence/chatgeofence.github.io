@@ -1,0 +1,119 @@
+.sheet:has(.dashboard) {
+  width: min(710px, 95vw);
+}
+.dashboard nav {
+  display: flex;
+  gap: 4px;
+  background: #f0f5f5;
+  padding: 4px;
+  border-radius: 12px;
+}
+.dashboard nav button {
+  flex: 1;
+  min-width: 0;
+  color: #506571;
+  min-height: 38px;
+  font-size: 14px;
+}
+.dashboard nav button[aria-pressed='true'] {
+  background: #fff;
+  color: var(--accent);
+  box-shadow: 0 2px 4px #16433017;
+}
+.dashboard nav b {
+  border-radius: 10px;
+  padding: 1px 6px;
+  background: #d8f1eb;
+  color: #046b60;
+}
+.dashboard .savecopy {
+  flex-direction: row;
+  align-items: center;
+  background: linear-gradient(115deg, #e3f5ef, #eff8f8);
+  padding: 18px;
+}
+.dashboard h3,
+.dashboard strong,
+.dashboard .grow {
+  margin: 0;
+  overflow-wrap: anywhere;
+  min-width: 0;
+}
+.dashboard .savecopy strong {
+  display: block;
+  margin: 3px 0 0;
+}
+.dashboard .copy {
+  gap: 6px;
+}
+.dashboard .account-links {
+  border-top: 1px solid var(--border);
+  padding-top: 10px;
+  flex-wrap: wrap;
+  gap: 4px;
+}
+.account-links a {
+  color: #526572;
+  text-decoration: underline;
+  font-size: 12px;
+}
+.dashboard .run {
+  gap: 12px;
+}
+.dashboard .pub-status {
+  border-radius: 40px;
+  padding: 4px 10px;
+  font-size: 12px;
+  font-weight: 700;
+  background: #e2e9ec;
+}
+.dashboard .pub-status.Live {
+  background: #ccede2;
+  color: #006959;
+}
+.dashboard .pub-status.Scheduled {
+  background: #ede5fe;
+  color: #6845a9;
+}
+.dashboard input,
+.dashboard select {
+  max-width: 100%;
+  min-width: 0;
+}
+.dashboard .run strong svg {
+  vertical-align: middle;
+}
+@media (max-width: 580px) {
+  .sheet:has(.dashboard) > .sheet-body {
+    padding: 16px;
+  }
+  .dashboard nav button {
+    font-size: 12px;
+    gap: 3px;
+    padding: 6px 2px;
+  }
+  .dashboard nav svg {
+    display: none;
+  }
+  .dashboard .savecopy {
+    flex-direction: column;
+    align-items: stretch;
+    padding: 13px;
+  }
+  .dashboard .row.copy {
+    flex-wrap: wrap;
+    justify-content: flex-start;
+  }
+  .dashboard .row.copy .grow {
+    flex-basis: 100%;
+  }
+  .dashboard .copy button {
+    flex: auto;
+  }
+  .dashboard h3 {
+    font-size: 15px;
+  }
+  .dashboard .row {
+    flex-wrap: wrap;
+  }
+}
