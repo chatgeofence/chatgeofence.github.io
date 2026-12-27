@@ -183,8 +183,8 @@ export function VisibilityFields({ item, p, change, kind, player = false }) {
       )}
       {kind === 'people' && (
         <small>
-          Controls who sees this name, activity and notes. Players always see
-          themselves.
+          Controls who sees this name, activity, notes and chat messages.
+          Players always see themselves.
         </small>
       )}
       {kind === 'rules' && (

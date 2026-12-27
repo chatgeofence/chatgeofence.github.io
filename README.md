@@ -42,7 +42,7 @@ Expand **Visibility & schedule** on any geofence, connection or participant. For
 
 A one-time window needs a start, an end or both. Daily and weekly windows repeat in the saved time zone and may have date limits. Openings are inclusive and closings exclusive. A Friday 9 PM to 2 AM window continues through early Saturday morning. During clock changes, the same local wall-clock rule applies to both occurrences of a repeated minute. In Simulate, **Preview time** uses the editor's local clock. Changing it starts a fresh simulation. The role selector and editable project remain available to the author.
 
-**Alert when it appears** shows a banner for a newly visible place, participant, connection or item in an open Player. Sound starts muted. Players may enable it in the header. These alerts require a visible page and a connection. No background push, system alarm or extension to the 24-hour test is created. Walk notes support recipients, prior visits and scheduling without access to project variables.
+**Alert when it appears** shows a banner for a newly visible place, participant, connection, item or chat room in an open Player. Sound starts muted. Players may enable it in the header. These alerts require a visible page and a connection. No background push, system alarm or extension to the 24-hour test is created. Walk notes support recipients, prior visits and scheduling without access to project variables.
 
 In walk tests the server evaluates each invitation against the same snapshot and current shared state. Invisible zones cannot count as visits. A connection only runs for eligible players at a visible source, and can still write a variable that reveals its destination. The optional phone line and activity require both ends to be visible. Participant visibility filters peer lists, authored notes and activity. Visibility changes do not undo shared state, earned points, earlier downloads or visits. Avoid sharing sensitive data in names, messages and values. Private invitation links identify roles, and the organizer holds every link.
 
@@ -62,6 +62,16 @@ Create the private Storage bucket `zone-items` through the Storage API with `pub
 
 The server filters each role's view, checks for a recent report of active zone membership and awards points inside the walk lock. Item contents stay out of shared activity. The Player sends its last accepted zone IDs on visible location polls, and downloads require another access check. The Edge Function uses its service credential only on the server. Keep the private schema out of the Data API. The server trusts the phone's membership report. Do not use this for sensitive materials or valuable prizes.
 
+## Chat rooms
+
+Choose the project name → **Chat rooms → New chat room**. Add a name and optional rules. **Whole map** works anywhere in this walk, including with location off. **One geofence** requires a current visit to that active zone. **Two connected geofences** also appears under **Connect → Chat between zones**. Both zones must be active and visible. Players in either can talk. In **One-way**, players must be in the starting zone to send. Leaving the room area or pausing location closes local chat.
+
+Under **Access & schedule**, combine participant visibility, team, variables, required visits, schedules and alerts. **Who can send** limits posting to a subset of eligible players. For a map-wide announcement, add a participant for the host and select only that role as a sender. Give the host the corresponding link. A player only sees messages from participants currently visible to them. A newly eligible player can read earlier messages. Keep role links private and use nicknames.
+
+Try **Simulate**, open **Chat**, send a message and switch participants. Restart or change the preview time to clear these local conversations. New walk tests each start empty. Copies and exports include room rules and omit conversations. Start a new test to distribute edits.
+
+The walk chat migration adds a private table and a ticket-based `walk_chat` RPC. The server checks eligibility for discovery, reading and sending, using the same phone-reported zone membership as items. Chat stays out of shared activity. The last 30 messages per room are available until the walk ends. Text is limited to 500 characters and each role can send up to 10 messages in 10 seconds. Expiration blocks access immediately. The walk cleanup job removes expired data.
+
 ## Walk tests
 
 **Test on phones → Create walk test** creates a 24-hour version with distinct QR codes and links for up to 24 participants, 100 zones and 250 rules, within 500 KB. Use one phone per role. A link grants control of that role. Keep links private. No player account is required. Use **End test** to revoke links. Expired runs are inaccessible immediately and cleared by the hourly database job.
@@ -74,7 +84,7 @@ The server serializes moves per run and shares the last 30 activity entries. Pla
 
 Use Node 24 and npm. Run `npm ci` and `npm run dev`. Edit `studio/`. The JSON model in `studio/model.js` uses open rings of longitude/latitude pairs. Rules apply in array order on boundary changes in active zones. Keep the simulation and the SQL runtime aligned when adding actions.
 
-Run `npm test` for model checks. For browser tests run `npx playwright install chromium`, `npm run build` and `npm run e2e`. Set STUDIO_CHROME to a compatible Chromium executable if needed. The optional `node tests/live.mjs` test creates two real, disposable Auth accounts on the configured project and prints their IDs for cleanup. Run it only against a project you administer. It tests sign-in, data isolation, shared state, file size boundaries, role visibility, downloads, scoring and revocation.
+Run `npm test` for model checks. For browser tests run `npx playwright install chromium`, `npm run build` and `npm run e2e`. Set STUDIO_CHROME to a compatible Chromium executable if needed. The optional `node tests/live.mjs` test creates two real, disposable Auth accounts on the configured project and prints their IDs for cleanup. Run it only against a project you administer. It tests sign-in, data isolation, shared state, file size boundaries, role visibility, downloads, scoring and revocation. The optional `node tests/chat-live.mjs` uses one disposable account to check room access, direction, retries, hidden authors, history, isolation, and walk revocation. Remove the printed test account after the run.
 
 GitHub Pages serves main from the repository root. Run `npm run stage` before committing to regenerate index.html and studio-assets. Keep CNAME and .nojekyll. The publishable key in studio/cloud.js is public by design. Never commit server keys, passwords or local CLI state.
 

@@ -1,0 +1,137 @@
+.chat-editor,
+.chat-settings .stack,
+.chat-info {
+  display: grid;
+  gap: 12px;
+  min-width: 0;
+}
+.chat-editor label,
+.chat-settings label,
+.room-entry .grow {
+  min-width: 0;
+}
+.chat-editor textarea,
+.chat-type textarea,
+.inspector textarea {
+  color: #172c38;
+  font:
+    400 16px/1.45 Inter,
+    Arial,
+    sans-serif;
+  resize: vertical;
+  border: 1px solid #cdd8dd;
+  border-radius: 9px;
+  padding: 10px;
+  width: 100%;
+  min-width: 0;
+}
+.inspector textarea {
+  font-size: 14px;
+}
+.chat-settings .item-options {
+  padding: 0;
+  border: 0;
+  margin: 0;
+  min-width: 0;
+  max-height: 160px;
+  overflow: auto;
+}
+.room-entry,
+.chat-type {
+  border-top: 1px solid var(--border);
+  padding-top: 12px;
+}
+.room-entry small,
+.chat-info small {
+  display: block;
+}
+.chat-info {
+  gap: 4px;
+}
+.chat-info:empty {
+  display: none;
+}
+.sheet:has(.chat-log) h2 {
+  margin: 0;
+}
+.sheet:has(.chat-log) select {
+  white-space: nowrap;
+  text-overflow: ellipsis;
+}
+.chat-type textarea {
+  flex: 1;
+}
+.chat-info b {
+  font-size: 17px;
+}
+.chat-info p,
+.chat-bubble p {
+  white-space: pre-wrap;
+}
+.chat-info p {
+  max-height: 14dvh;
+  overflow: auto;
+}
+.chat-log {
+  min-height: 100px;
+  height: clamp(120px, 32dvh, 360px);
+  overflow: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 9px;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.chat-log > p {
+  margin: auto;
+  text-align: center;
+}
+.chat-bubble {
+  padding: 9px 12px;
+  background: #f2f6f7;
+  align-self: flex-start;
+  border-radius: 12px 12px 12px 2px;
+  max-width: 90%;
+}
+.chat-bubble.mine {
+  background: #e3f5ee;
+  border-radius: 12px 12px 2px 12px;
+  align-self: flex-end;
+}
+.chat-log .chat-bubble p {
+  color: #172c38;
+  font-size: 15px;
+  line-height: 1.45;
+}
+.chat-log .chat-bubble small {
+  font-size: 11px;
+  display: block;
+  margin-bottom: 3px;
+  color: #476470;
+}
+.chat-read {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+}
+.sheet:has(.chat-log) {
+  width: min(460px, 95vw);
+}
+.sheet:has(.chat-log) .sheet-body {
+  gap: 12px;
+}
+.player .player-role .open-chat {
+  color: var(--accent);
+  padding: 8px 11px;
+}
+.player-role {
+  margin-top: 4px;
+}
+.inspector .chat-settings .stack {
+  padding-inline: 1px;
+}
+@media (max-width: 780px) {
+  .inspector:has(.chat-settings) {
+    max-height: 64%;
+  }
+}

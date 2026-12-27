@@ -125,7 +125,7 @@ function ItemCard({ item, zone, ticket, user, children }) {
   )
 }
 
-function Options({ title, choices, selected, change, empty }) {
+export function Options({ title, choices, selected, change, empty }) {
   return (
     <fieldset className="item-options">
       <legend>{title}</legend>

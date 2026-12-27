@@ -32,6 +32,7 @@ import {
   StickyNote,
   Settings2,
   Palette,
+  MessagesSquare,
 } from 'lucide-react'
 import {
   demo,
@@ -42,6 +43,9 @@ import {
   zone,
   palette,
   actions,
+  ruleLabel,
+  twoWay,
+  simulationRooms,
   move,
   simulation,
   tick,
@@ -50,6 +54,7 @@ import {
   checkShape,
   center,
 } from './model'
+import { Chat, ChatFields, RoomEditor } from './Chats'
 import { ProjectStyle, GameHeading } from './ProjectStyle'
 import { Visibility } from './Visibility.jsx'
 import {
@@ -130,7 +135,18 @@ function Inspector({
           ? { ...data, points: item.points, items: item.items }
           : kind === 'people'
             ? { ...data, at: item.at }
-            : data
+            : { ...data }
+      if (kind === 'rules' && next.action !== 'chat') {
+        for (const key of [
+          'chatScope',
+          'chatTitle',
+          'chatGuide',
+          'chatDirection',
+          'chatWriters',
+          'visits',
+        ])
+          delete next[key]
+      }
       if (kind === 'rules' && data.requires !== undefined && !data.requires)
         throw Error('Enter a variable name or clear the condition.')
       save(kind, next)
@@ -155,11 +171,26 @@ function Inspector({
       {kind === 'rules' ? (
         <>
           {select('from', 'From', zones)}
-          {select('on', 'When a participant', {
-            enter: 'Enters the zone',
-            exit: 'Leaves the zone',
-          })}
-          {field('team', 'Team filter', 'Any team')}
+          {select('to', 'To', zones)}
+          {select('action', 'Action', actions)}
+          {data.action === 'chat' ? (
+            <ChatFields
+              p={p}
+              item={data}
+              change={(patch) => {
+                set((old) => ({ ...old, ...patch }))
+                report('')
+              }}
+            />
+          ) : (
+            <>
+              {select('on', 'When a participant', {
+                enter: 'Enters the zone',
+                exit: 'Leaves the zone',
+              })}
+              {field('team', 'Team filter', 'Any team')}
+            </>
+          )}
           <label className="inline">
             <input
               type="checkbox"
@@ -187,8 +218,6 @@ function Inspector({
               </p>
             </>
           )}
-          {select('to', 'To', zones)}
-          {select('action', 'Action', actions)}
           {data.action === 'message' &&
             field('text', 'Message', 'Shown in the simulation log')}
           {data.action === 'copy' && (
@@ -307,15 +336,17 @@ function Inspector({
           </div>
         </>
       )}
-      <Visibility
-        item={data}
-        p={p}
-        kind={kind}
-        change={(patch) => {
-          set((old) => ({ ...old, ...patch }))
-          report('')
-        }}
-      />
+      {!(kind === 'rules' && data.action === 'chat') && (
+        <Visibility
+          item={data}
+          p={p}
+          kind={kind}
+          change={(patch) => {
+            set((old) => ({ ...old, ...patch }))
+            report('')
+          }}
+        />
+      )}
       {error && (
         <p className="error" role="alert">
           {error}
@@ -377,6 +408,20 @@ function App({ user, page }) {
     [dismissed, dismiss] = useState(false)
   const [placement, place] = useState(null)
   const [itemsOpen, openItems] = useState(false)
+  const [threads, setThreads] = useState({})
+  function sendLocal(room, message) {
+    const line = {
+      id: uid(),
+      actor: person.id,
+      origin: room.origin,
+      message,
+      sent: new Date(manual || Date.now()).toISOString(),
+    }
+    setThreads((prev) => ({
+      ...prev,
+      [room.id]: [...(prev[room.id] || []).slice(-29), line],
+    }))
+  }
   const [manual, setManual] = useState('')
   const [now, clock] = useState(Date.now)
   const instant = manual ? new Date(manual).getTime() : now
@@ -434,6 +479,13 @@ function App({ user, page }) {
   const item = kind && p[kind].find((e) => e.id === selected)
   const person = kind === 'people' ? item : p.people[0]
   const viewProject = sim ? playerView(p, person, instant) : p
+  const rooms = sim ? simulationRooms(viewProject, person, threads) : []
+  if (sim) {
+    const openIds = new Set(rooms.map((room) => room.id))
+    viewProject.rules = viewProject.rules.filter(
+      (r) => r.action !== 'chat' || openIds.has(r.id),
+    )
+  }
   const activity = sim ? activityFor(viewProject, log) : []
   function notify(msg) {
     say(msg)
@@ -503,7 +555,9 @@ function App({ user, page }) {
   function replace(next) {
     validate(next)
     if (
-      (!isEmpty || project.name !== 'Untitled project') &&
+      (!isEmpty ||
+        project.chats?.length ||
+        project.name !== 'Untitled project') &&
       !confirm(
         'Replace the current draft? Export JSON first to keep a separate copy.',
       )
@@ -530,7 +584,12 @@ function App({ user, page }) {
     reset()
   }
   function remove(id) {
-    const dependency = [...p.zones, ...p.people, ...p.rules].find(
+    const dependency = [
+      ...p.zones,
+      ...p.people,
+      ...p.rules,
+      ...(p.chats || []),
+    ].find(
       (e) =>
         e.id !== id &&
         (refersTo(e, id) ||
@@ -539,7 +598,8 @@ function App({ user, page }) {
     if (dependency)
       return notify(
         'First update visibility or required visits in ' +
-          (dependency.name || 'the connection') +
+          (dependency.name ||
+            (dependency.action === 'chat' ? 'Chat rooms' : 'the connection')) +
           '.',
       )
     if (
@@ -643,6 +703,7 @@ function App({ user, page }) {
     setManual('')
     simulate(simulation(project, time))
     setLog([])
+    setThreads({})
     choose(project.people[0].id)
   }
   function download() {
@@ -664,6 +725,7 @@ function App({ user, page }) {
         mode ||
         placement ||
         itemsOpen ||
+        e.target.closest('dialog') ||
         page !== 'studio' ||
         e.defaultPrevented
       )
@@ -758,7 +820,9 @@ function App({ user, page }) {
           close={() => place(null)}
         />
       )}
-      {mode === 'style' ? (
+      {mode === 'chats' ? (
+        <RoomEditor p={project} save={commit} close={() => setMode(null)} />
+      ) : mode === 'style' ? (
         <ProjectStyle
           project={project}
           close={() => setMode(null)}
@@ -920,6 +984,10 @@ function App({ user, page }) {
                 <button onClick={() => open('style')}>
                   <Palette /> Project style
                 </button>
+                <button onClick={() => open('chats')}>
+                  <MessagesSquare />
+                  Chat rooms
+                </button>
 
                 <button onClick={() => file.current.click()}>
                   <Upload /> Import JSON
@@ -1018,12 +1086,10 @@ function App({ user, page }) {
                         </span>
                         <div className="rule">
                           <b>
-                            {zoneBy(p, e.from).name} → {zoneBy(p, e.to).name}
+                            {zoneBy(p, e.from).name} {twoWay(e) ? '↔' : '→'}{' '}
+                            {zoneBy(p, e.to).name}
                           </b>
-                          <small>
-                            {e.on === 'enter' ? 'On entry' : 'On exit'} ·{' '}
-                            {actions[e.action]}
-                          </small>
+                          <small>{ruleLabel(e)}</small>
                         </div>
                       </>
                     )}
@@ -1174,6 +1240,7 @@ function App({ user, page }) {
                           clock(time)
                           simulate(simulation(project, time))
                           setLog([])
+                          setThreads({})
                         }}
                       />
                     </label>
@@ -1196,6 +1263,12 @@ function App({ user, page }) {
               {!viewProject.zones.length && (
                 <p>No zones are visible to this player right now.</p>
               )}
+              <Chat
+                key={person.id}
+                rooms={rooms}
+                zones={viewProject.zones}
+                sendLocal={sendLocal}
+              />
               <Discoveries
                 items={availableItems(p, person, instant)}
                 score={person.score}

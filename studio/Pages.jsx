@@ -10,6 +10,7 @@ import {
   Pentagon,
   UsersRound,
   StickyNote,
+  MessagesSquare,
   AlarmClock,
   Palette,
   Spline,
@@ -186,9 +187,19 @@ const steps = [
     'Select Firehouse → Items & notes. Write a quick note or add an HTTPS link. Sign in to attach a file under 500 KB. Open Visibility, visits & points, choose Selected participants and check Courier. Require a visit to Garage and set 10 points. Choose Add item. The clue saves immediately. Use the pencil to edit it.',
   ],
   [
+    MessagesSquare,
+    'Set up a chat room',
+    'Open the project name menu → Chat rooms → New chat room. Choose Whole map for a lobby that works with location off, One geofence for a local room, or Two connected geofences for Garage and Firehouse. Players in either zone can talk. Choose One-way to let only Garage send. Give the room a name and add any rules players should see above the conversation.',
+  ],
+  [
+    UsersRound,
+    'Choose who can read and send',
+    'Open Access & schedule. Limit the room to selected players, a team, previous visits, a variable or a time window. For announcements, leave the room visible to everyone and set Who can send to Selected senders. Pick the announcer and save. Players only see messages from participants visible to them.',
+  ],
+  [
     Play,
     'Test the rule',
-    'Choose Simulate. Select Courier and click inside Garage. Your message appears in Activity. Move Courier to Firehouse to see the clue and earn 10 points. Returning won’t score twice. Try Agent to check that the clue stays hidden. Stop returns you to your original draft.',
+    'Choose Simulate. Select Courier and click inside Garage. Your message appears in Activity. Move Courier to Firehouse to see the clue and earn 10 points. Returning won’t score twice. Try Agent to check that the clue stays hidden. Open Chat, send a message, then switch players to test who can see it or reply. Stop returns you to your original draft.',
   ],
   [
     AlarmClock,
@@ -208,7 +219,7 @@ const steps = [
   [
     Smartphone,
     'Try a walk test',
-    'Sign in, then choose Test on phones and create a test. Start a new test to share later design changes. Give each person their own QR code or link. Open it on a phone, start location and keep the page visible. Inside an active zone, tap Leave a note to post a note or link. Choose who can see it and which places they must have visited. Everyone sees shared activity. Player notes and scores last for this walk. End the test to revoke links, or let it expire after 24 hours.',
+    'Sign in, then choose Test on phones and create a test. Start a new test to share later design changes. Give each person their own QR code or link. Open it on a phone, start location and keep the page visible. Inside an active zone, tap Leave a note to post a note or link. Choose who can see it and which places they must have visited. Tap Chat to see available rooms. Zone rooms close when you leave or pause location. Eligible players can read up to 30 recent messages per room, including ones sent before they joined. Keep role links private. Player notes, chat history and scores last for this walk. End the test to revoke links, or let it expire after 24 hours.',
   ],
 ]
 export function Guide({ contact, example }) {
@@ -323,20 +334,21 @@ export function Guide({ contact, example }) {
           <section className="sample">
             <h2>Who can see what?</h2>
             <p>
-              Geofences, connections, participants and items can each have an
-              audience, a condition and a schedule. All enabled checks must
-              pass. In Items & notes, expand Visibility, visits & points. For
-              example, give Courier a variable named level with value 3. Choose
-              Require a condition on a zone, check the viewing player’s level
-              and choose At least 3. Players without that variable won’t see the
-              zone.
+              Geofences, connections, participants, items and chats can each
+              have an audience, a condition and a schedule. All enabled checks
+              must pass. In Items & notes, expand Visibility, visits & points.
+              For example, give Courier a variable named level with value 3.
+              Choose Require a condition on a zone, check the viewing player’s
+              level and choose At least 3. Players without that variable won’t
+              see the zone.
             </p>
             <p>
               Use a geofence variable to reveal a place after a connection
               changes its value. Hidden zones and their items stay off the
-              player’s map. Hiding a participant hides their name, notes and
-              activity from others. Players always see themselves. You can show
-              a connection line on phones when both ends are visible.
+              player’s map. Hiding a participant hides their name, chat
+              messages, notes and activity from others. Players always see
+              themselves. You can show a connection line on phones when both
+              ends are visible.
             </p>
             <p>
               Choose Once for a start or end date, Every day for a daily window,
@@ -352,14 +364,14 @@ export function Guide({ contact, example }) {
             <p>
               The map uses OpenFreeMap tiles. During walk tests, phones check
               GPS on the device. Supabase receives zone IDs, visit history,
-              notes and scores. Your GPS coordinates stay on your device. Anyone
-              with a role link can act as that participant and see zone
-              boundaries, names, messages, copied values and shared activity.
-              The server filters the map, people, items and activity by role and
-              reported visits. The organizer can open any role link. Use sample
-              data, keep links and exports private, and only open attachments
-              from people you trust. Walk tests cannot verify someone’s physical
-              presence.
+              notes, chat messages and scores. Your GPS coordinates stay on your
+              device. Anyone with a role link can act as that participant and
+              see zone boundaries, names, messages, copied values and shared
+              activity. The server filters the map, people, items, chats and
+              activity by role and reported visits. The organizer can open any
+              role link. Use sample data, keep links and exports private, and
+              only open attachments from people you trust. Walk tests cannot
+              verify someone’s physical presence.
             </p>
             <a href="#contact">
               Contact Charles <ArrowRight />

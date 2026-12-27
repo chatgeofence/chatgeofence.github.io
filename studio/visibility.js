@@ -170,15 +170,46 @@ export function playerView(p, viewer, instant = Date.now()) {
   const shows = (e) => visible(e, p, viewer, instant)
   const zones = p.zones.filter(shows),
     ids = new Set(zones.map((z) => z.id))
+  function chatAllowed(r) {
+    return (
+      (!r.team || r.team === viewer.team) &&
+      (!r.visits || r.visits.every((id) => viewer.visited?.includes(id)))
+    )
+  }
+  function allowed(r) {
+    if (!ids.has(r.from) || !ids.has(r.to) || !shows(r)) return false
+    if (r.action !== 'chat') return true
+    const source = zones.find((z) => z.id === r.from)
+    return (
+      source.active &&
+      zones.find((z) => z.id === r.to).active &&
+      chatAllowed(r) &&
+      (!r.requires || source.vars[r.requires] === r.equals)
+    )
+  }
   return {
     ...p,
     zones,
     people: p.people.filter(shows),
-    rules: p.rules.filter((r) => ids.has(r.from) && ids.has(r.to) && shows(r)),
+    rules: p.rules.filter(allowed),
+    chats: (p.chats || []).filter(
+      (r) =>
+        shows(r) &&
+        chatAllowed(r) &&
+        (r.chatScope === 'map' ||
+          zones.some((z) => z.id === r.from && z.active)),
+    ),
   }
 }
 export function refersTo(e, id) {
-  return e.audience?.includes(id) || e.visibility?.condition?.zone === id
+  return (
+    e.audience?.includes(id) ||
+    e.visibility?.condition?.zone === id ||
+    (e.action === 'chat' &&
+      (e.chatWriters?.includes(id) ||
+        e.visits?.includes(id) ||
+        (e.chatScope === 'zone' && e.from === id)))
+  )
 }
 export function configured(e) {
   const v = e.visibility
@@ -195,6 +226,7 @@ export function allEntities(p) {
     ...p.zones,
     ...p.people,
     ...p.rules,
+    ...(p.chats || []),
     ...p.zones.flatMap((z) => z.items || []),
   ]
 }

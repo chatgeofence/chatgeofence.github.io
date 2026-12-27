@@ -21,8 +21,9 @@ import {
   UserRound,
   LockKeyhole,
   ArrowRight,
+  ArrowLeftRight,
 } from 'lucide-react'
-import { center, actions } from './model'
+import { center, ruleLabel, twoWay } from './model'
 
 const style = 'https://tiles.openfreemap.org/styles/positron'
 
@@ -233,7 +234,11 @@ export function MapCanvas({
               'M' + x + ',' + y + ' Q' + cx + ',' + cy + ' ' + a + ',' + b
             const mx = (x + a + 2 * cx) / 4,
               my = (y + b + 2 * cy) / 4
-            const color = selected === r.id ? '#008477' : '#233d49'
+            const isChat = r.action === 'chat' || r.chat
+            const both = twoWay(r) || r.both
+            const Arrow = both ? ArrowLeftRight : ArrowRight
+            const color =
+              selected === r.id ? '#008477' : isChat ? '#3069b0' : '#233d49'
             return (
               <g
                 key={r.id}
@@ -268,7 +273,7 @@ export function MapCanvas({
                   }
                 >
                   <circle r="13" fill={color} stroke="white" strokeWidth="2" />
-                  <ArrowRight
+                  <Arrow
                     x="-8"
                     y="-8"
                     size={16}
@@ -519,7 +524,8 @@ export function Diagram({ p, select, selected, link, relocate }) {
     id: r.id,
     source: r.from,
     target: r.to,
-    label: (r.on === 'enter' ? 'Enter' : 'Exit') + ' · ' + actions[r.action],
+    label: ruleLabel(r),
+    markerStart: twoWay(r) ? { type: MarkerType.ArrowClosed } : undefined,
     style: {
       stroke: r.id === selected ? '#008477' : '#485d68',
       strokeWidth: 2,

@@ -27,6 +27,8 @@ import {
   checkShape,
   blank,
   simulation,
+  simulationRooms,
+  rule,
   availableItems,
 } from '../studio/model.js'
 
@@ -368,4 +370,61 @@ test('project designs round trip without accepting remote images or arbitrary CS
   assert.equal(ink('#ffe047'), '#000000')
   assert.equal(ink('#132838'), '#ffffff')
   assert.ok(contrast('#132838', '#ffffff') > 4.5)
+})
+
+test('chat eligibility follows the viewer, active endpoints and visit history', () => {
+  const p = demo()
+  const [garage, fire, locked] = p.zones,
+    [courier, agent] = p.people
+  const make = (from, to, patch) => ({
+    ...rule(from, to),
+    action: 'chat',
+    ...patch,
+  })
+  const global = make('', '', { chatScope: 'map', chatWriters: [courier.id] })
+  const local = make(garage.id, '', {
+    chatScope: 'zone',
+    audience: [courier.id],
+  })
+  const after = make('', '', { chatScope: 'map', visits: [fire.id] })
+  const chat = make(garage.id, fire.id, { chatDirection: 'forward' })
+  const closed = make(garage.id, locked.id)
+  p.rules = [chat, closed]
+  p.chats = [global, local, after]
+  let run = simulation(validate(JSON.parse(JSON.stringify(p))))
+  const threads = {
+    [chat.id]: [{ id: 'first', actor: courier.id, message: 'Arrived.' }],
+  }
+  const rooms = (index) => {
+    const viewer = run.people[index]
+    return simulationRooms(playerView(run, viewer), viewer, threads)
+  }
+  const find = (index, r) => rooms(index).find((room) => room.id === r.id)
+  assert.deepEqual(
+    rooms(0).map((r) => r.id),
+    [global.id],
+  )
+  assert.equal(find(1, global).canSend, false)
+  run = move(run, courier.id, center(garage)).next
+  assert.ok(find(0, local) && find(0, chat).canSend)
+  assert.equal(run.zones[2].active, false)
+  assert.ok(!find(0, closed))
+  run = move(run, agent.id, center(fire)).next
+  assert.equal(find(1, chat).canSend, false)
+  assert.equal(find(1, chat).messages[0].name, 'Courier')
+  assert.ok(find(1, after))
+  run.rules[0].chatDirection = 'both'
+  assert.ok(find(1, chat).canSend)
+  run.people[0].visibility = { scope: 'none' }
+  assert.deepEqual(find(1, chat).messages, [])
+  run.zones[0].visibility = { scope: 'none' }
+  assert.ok(!find(1, chat))
+  run = move(run, agent.id, agent.at).next
+  assert.ok(find(1, after))
+  assert.ok(!JSON.stringify(p).includes('Arrived.'))
+  global.chatWriters = []
+  assert.throws(() => validate(p), /sender/)
+  global.chatWriters = [agent.id]
+  after.visits = ['missing']
+  assert.throws(() => validate(p))
 })

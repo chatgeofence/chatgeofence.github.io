@@ -15,6 +15,7 @@ export const actions = {
   activate: 'Activate zone',
   deactivate: 'Deactivate zone',
   message: 'Show message',
+  chat: 'Chat between zones',
   copy: 'Copy variable',
 }
 export const uid = () => crypto.randomUUID()
@@ -135,8 +136,10 @@ export function validate(p) {
       ),
   )
   checkAppearance(p.appearance)
+  if (p.chats !== undefined)
+    requireValid(Array.isArray(p.chats) && p.chats.length <= 250)
   const ids = new Set()
-  for (const e of [...p.zones, ...p.people, ...p.rules]) {
+  for (const e of [...p.zones, ...p.people, ...p.rules, ...(p.chats || [])]) {
     requireValid(key(e.id) && !ids.has(e.id))
     checkVisibility(e, p)
     ids.add(e.id)
@@ -185,11 +188,45 @@ export function validate(p) {
       requireValid(
         str(r.requires) && (!r.requires || (key(r.requires) && str(r.equals))),
       )
+    if (r.action === 'chat') {
+      requireValid(r.chatScope === undefined || r.chatScope === 'pair')
+      checkChat(r, p)
+    }
     if (r.action === 'copy')
       requireValid(Object.hasOwn(find(r.from).vars, r.read) && key(r.write))
     if (r.action === 'message') requireValid(r.text.trim())
   }
+  for (const r of p.chats || []) {
+    requireValid(
+      r.action === 'chat' &&
+        str(r.team) &&
+        !r.requires &&
+        (r.chatScope === 'map' || (r.chatScope === 'zone' && find(r.from))),
+    )
+    checkChat(r, p)
+  }
   return p
+}
+function checkChat(r, p) {
+  requireValid(
+    ['both', 'forward'].includes(r.chatDirection ?? 'both') &&
+      (r.chatGuide === undefined || str(r.chatGuide)) &&
+      (r.chatTitle === undefined || str(r.chatTitle)),
+  )
+  if (
+    r.chatWriters !== undefined &&
+    (!Array.isArray(r.chatWriters) ||
+      !r.chatWriters.length ||
+      new Set(r.chatWriters).size !== r.chatWriters.length ||
+      !r.chatWriters.every((id) => p.people.some((a) => a.id === id)))
+  )
+    throw Error('Choose at least one sender or allow all eligible players.')
+  if (r.visits !== undefined)
+    requireValid(
+      Array.isArray(r.visits) &&
+        new Set(r.visits).size === r.visits.length &&
+        r.visits.every((id) => p.zones.some((z) => z.id === id)),
+    )
 }
 function pointLayout(v) {
   return (
@@ -347,6 +384,7 @@ export function move(p, id, at, instant = Date.now()) {
     })
     for (const r of p.rules.filter(
       (r) =>
+        r.action !== 'chat' &&
         visible(r, p, person, instant) &&
         r.from === z.id &&
         r.on === on &&
@@ -376,4 +414,57 @@ export function move(p, id, at, instant = Date.now()) {
     events,
     log: activityFor(view, events),
   }
+}
+
+export const twoWay = (r) =>
+  r.action === 'chat' && r.chatDirection !== 'forward'
+export function ruleLabel(r) {
+  if (r.action === 'chat')
+    return (
+      (twoWay(r) ? 'Two-way chat' : 'One-way chat') +
+      (r.chatTitle?.trim() ? ' · ' + r.chatTitle.trim() : '')
+    )
+  return (r.on === 'enter' ? 'On entry' : 'On exit') + ' · ' + actions[r.action]
+}
+
+// The view already applies the audience, team, variables, active endpoints
+// and schedule. Conversations stay outside the saved project.
+export function simulationRooms(view, viewer, threads) {
+  const present = new Set(
+    view.zones.filter((z) => contains(z, viewer.at)).map((z) => z.id),
+  )
+  const peers = new Map(view.people.map((a) => [a.id, a.name]))
+  return [...view.chats, ...view.rules.filter((r) => r.action === 'chat')]
+    .filter(
+      (r) =>
+        r.chatScope === 'map' ||
+        present.has(r.from) ||
+        ((r.chatScope || 'pair') === 'pair' && present.has(r.to)),
+    )
+    .map((r) => {
+      const origin =
+        r.chatScope === 'map' ? null : present.has(r.from) ? r.from : r.to
+      const messages = (threads[r.id] || [])
+        .filter((m) => peers.has(m.actor))
+        .map((m) => ({
+          ...m,
+          name: peers.get(m.actor),
+          mine: m.actor === viewer.id,
+        }))
+      return {
+        id: r.id,
+        from: r.from,
+        to: r.to,
+        origin,
+        both: twoWay(r),
+        scope: r.chatScope || 'pair',
+        title: r.chatTitle || '',
+        canSend:
+          (!origin || origin === r.from || twoWay(r)) &&
+          (!r.chatWriters || r.chatWriters.includes(viewer.id)),
+        guide: r.chatGuide || '',
+        messages,
+        last: messages.at(-1)?.id || null,
+      }
+    })
 }

@@ -9,6 +9,7 @@ import {
   Activity,
   LockKeyhole,
 } from 'lucide-react'
+import { Chat } from './Chats'
 import { GameHeading } from './ProjectStyle'
 import { checkAppearance, appearanceVars } from './appearance'
 import { Brand } from './Pages'
@@ -73,6 +74,9 @@ function Announcement({ walk, current, audio }) {
           'i' + item.id,
           'Item in ' + walk.zones.find((z) => z.id === item.zone)?.name,
         )
+  for (const room of walk.chats || [])
+    if (room.alert && (room.scope === 'map' || current))
+      labels.set('c' + room.id, room.title || 'Chat room')
   const keys = JSON.stringify([...labels.keys()])
   useEffect(() => {
     const ids = JSON.parse(keys)
@@ -197,7 +201,7 @@ export function Player({ ticket }) {
         }
       } finally {
         busy = false
-        if (queue.current !== sample && queue.current !== null) sync()
+        if (queue.current !== sample) sync()
       }
     }
     const visible = () => {
@@ -331,16 +335,29 @@ export function Player({ ticket }) {
           ) : (
             <h1>{walk.name}</h1>
           )}
-          <p>
-            Playing as <b>{walk.participant}</b>
-          </p>
+          <div className="row player-role">
+            <p>
+              Playing as <b>{walk.participant}</b>
+            </p>
+            <Chat
+              rooms={(walk.chats || []).filter(
+                (r) => r.scope === 'map' || current,
+              )}
+              zones={walk.zones}
+              ticket={ticket}
+              refresh={() => poll.current()}
+              revision={walk.revision}
+            />
+          </div>
           <Announcement walk={walk} current={current} audio={audio} />
           {!walk.zones.length && <p>No zones are visible to you right now.</p>}
           <section className="walkmap">
             <MapCanvas
               p={{
                 zones: walk.zones,
-                rules: (walk.rules || []).filter((r) => r.line),
+                rules: (walk.rules || []).filter(
+                  (r) => r.line && (!r.chat || current),
+                ),
                 people: position
                   ? [{ at: position, id: 'self', name: 'You', team: '' }]
                   : [],
@@ -391,6 +408,10 @@ export function Player({ ticket }) {
             className={active ? 'secondary' : 'primary'}
             onClick={() => {
               place(null)
+              if (active) {
+                queue.current = null
+                poll.current()
+              }
               say('')
               track(!active)
             }}
