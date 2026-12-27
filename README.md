@@ -1,6 +1,6 @@
 # Geofence.chat Studio
 
-[Studio](https://geofence.chat/) · [Tutorial](https://geofence.chat/#tutorial) · [Contact](https://geofence.chat/#contact)
+[Studio](https://geofence.chat/) · [Templates](https://geofence.chat/#templates) · [Tutorial](https://geofence.chat/#tutorial) · [Contact](https://geofence.chat/#contact)
 
 Draw polygon boundaries on Map, connect them on Map or Logic, then simulate movement or invite phones to test a route. The application is a prototype for informal walk tests. No billing is enabled.
 
@@ -10,6 +10,23 @@ Draw polygon boundaries on Map, connect them on Map or Logic, then simulate move
 2. Add a second zone. Choose **Connect** and pick the source and destination in order. Configure an entry or exit event, team filter, optional source variable condition, and action. The diagram positions in Logic are independent of map coordinates.
 3. Add a participant outside the zones. In **Simulate**, move a participant by clicking the map. Stop discards simulation state.
 4. To explore the demo choose **Try demo** on a blank map or **Restore The Cutout** in the project menu. Visit Garage first to copy RAVEN into the Firehouse code variable. Enter Firehouse to activate Cedar Door. A different participant may complete the sequence.
+
+## Project templates
+
+Open **Templates** from the welcome panel, sidebar or New project dialog. Filter by topic or search for a feature, a stop or a role. Each card opens a shareable preview with a map, a walkthrough and a list of connections. The sample locations are fictional layouts in Austin, Texas.
+
+| Topic | Five examples |
+| --- | --- |
+| Games | Cipher trail, Color relay, Split signal, Flag run, Mural bingo |
+| Security | Patrol circuit, Visitor escort, Shift handover, Gate desk drill, Assembly rehearsal |
+| Marketing | Coffee passport, Lunch drop, VIP preview, Sponsor sprint, Street team |
+| Asset Tracking | Tool checkout, Parcel relay, Rental return, Crate sorting, Exhibit transfer |
+
+Choose a name and, for timed examples, a schedule time zone. **Change location** places a chosen geofence at an address, coordinates or your device location with permission. It translates the remaining boundaries and participant markers while preserving neighborhood-scale distances. Review the map and choose **Move layout**, then **Use template**. The preview leaves the active draft alone until you apply the template. Export your current draft first if you want to keep it. Every copy receives fresh IDs and saves to this browser. Sign in and use **My projects → Save a copy** for an account snapshot.
+
+Use the project name menu → **Move project** to reposition the whole layout later. Existing schedules keep their time zones. Select any individual zone to adjust it with **Move by address**. Check real-world boundaries and replace sample notes before sharing. Security examples are practice exercises. Asset Tracking uses participant phones and manual handoffs. No independent device tracking, attendance verification, physical access controls or automated coupon redemption are provided.
+
+Recipes are in `studio/templates.js`. Each returns a standard Studio project. Test new examples with a walkthrough in `tests/template-routes.js`. The optional `node tests/templates-live.mjs` runs these steps on the linked Supabase project and ends each walk. Only use it on a project you administer and remove the printed disposable test account afterward.
 
 ## Place a geofence by address
 

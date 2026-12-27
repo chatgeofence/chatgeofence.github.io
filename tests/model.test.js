@@ -1,4 +1,6 @@
 import test from 'node:test'
+import { topics, templates, createTemplate } from '../studio/templates.js'
+import { routes, checkStep } from './template-routes.js'
 import { defaults, ink, contrast } from '../studio/appearance.js'
 import {
   visible,
@@ -8,6 +10,7 @@ import {
 } from '../studio/visibility.js'
 import {
   presetPoints,
+  moveProject,
   coordinates,
   widths,
   shapes,
@@ -428,3 +431,87 @@ test('chat eligibility follows the viewer, active endpoints and visit history', 
   after.visits = ['missing']
   assert.throws(() => validate(p))
 })
+
+test('the catalog has independent, editable Austin projects', () => {
+  assert.equal(templates.length, 20)
+  assert.equal(new Set(templates.map((t) => t.slug)).size, 20)
+  for (const topic of topics)
+    assert.equal(templates.filter((t) => t.topic === topic.name).length, 5)
+  for (const t of templates) {
+    const original = createTemplate(t)
+    const clone = validate(
+      JSON.parse(JSON.stringify(createTemplate(t, 'My own copy'))),
+    )
+    assert.equal(clone.name, 'My own copy')
+    assert.notEqual(original.zones[0].id, clone.zones[0].id)
+    assert.ok(
+      clone.zones.every(
+        (z) =>
+          Math.abs(center(z)[0] + 97.743) < 0.01 &&
+          Math.abs(center(z)[1] - 30.267) < 0.01,
+      ),
+    )
+    assert.ok(
+      clone.people.every((a) => clone.zones.every((z) => !contains(z, a.at))),
+    )
+    assert.ok(clone.rules.length && clone.people.length >= 2)
+    const snapshot = structuredClone(original)
+    const anchor = original.zones[1]
+    const relocated = moveProject(original, [18.42, -33.93], anchor.id)
+    assert.deepEqual(original, snapshot)
+    assert.ok(Math.abs(center(relocated.zones[1])[1] + 33.93) < 1e-8)
+    assert.ok(Math.abs(center(relocated.zones[1])[0] - 18.42) < 1e-8)
+    assert.deepEqual(relocated.rules, original.rules)
+    assert.deepEqual(relocated.chats, original.chats)
+    assert.ok(relocated.people.every((a) => a.at[0] > 18 && a.at[1] < -33))
+    const back = moveProject(relocated, center(anchor), anchor.id)
+    back.zones.forEach((z, i) =>
+      z.points.forEach((point, j) =>
+        point.forEach((x, k) =>
+          assert.ok(Math.abs(x - original.zones[i].points[j][k]) < 1e-8),
+        ),
+      ),
+    )
+    assert.throws(() => moveProject(original, [180, 0]), /edge/)
+  }
+})
+
+for (const t of templates)
+  test('template walkthrough · ' + t.title, () => {
+    const now = Date.parse('2026-02-04T18:00:00Z')
+    let p = simulation(createTemplate(t), now)
+    for (const [actor, location, expected] of routes[t.slug]) {
+      const viewer = p.people.find((a) => a.name === actor)
+      const stop = p.zones.find((z) => z.name === location)
+      assert.ok(
+        viewer &&
+          (!location || (stop?.active && visible(stop, p, viewer, now))),
+        actor + ' → ' + location,
+      )
+      p = move(p, viewer.id, stop ? center(stop) : [-97.8, 30.1], now).next
+      const player = p.people.find((a) => a.id === viewer.id)
+      const view = playerView(p, player, now)
+      checkStep(
+        assert,
+        {
+          zones: view.zones,
+          score: player.score,
+          items: availableItems(p, player, now),
+          chats: simulationRooms(view, player, {}),
+        },
+        expected,
+      )
+    }
+    if (t.slug === 'lunch-drop') {
+      assert.ok(availableItems(p, p.people[0], now).length)
+      assert.equal(availableItems(p, p.people[0], now + 7200000).length, 0)
+    }
+    if (t.slug === 'shift-handover') {
+      const check = (time) =>
+        simulationRooms(playerView(p, p.people[0], time), p.people[0], {})
+          .length
+      assert.equal(check(now), 0)
+      assert.equal(check(now + 5.75 * 3600000), 1)
+      assert.equal(check(now + 6.5 * 3600000), 0)
+    }
+  })

@@ -926,3 +926,76 @@ a.solid:hover {
     font-size: 16px;
   }
 }
+
+.template-link {
+  display: flex;
+  justify-content: center;
+  padding: 10px;
+  border: 1px solid var(--border);
+  border-radius: 8px;
+  font-size: 13px;
+  font-weight: 570;
+  color: #172c38;
+}
+.template-link:hover {
+  background: #f3f7f7;
+  text-decoration: none;
+}
+.move-all {
+  margin-bottom: 16px;
+  padding-bottom: 12px;
+  border-bottom: 1px solid var(--border);
+}
+.address-flow .move-all {
+  gap: 6px;
+}
+.welcome .intro-links {
+  gap: 7px 10px;
+}
+.welcome .intro-links a svg {
+  display: none;
+}
+.welcome .intro-links a[href='#templates'] {
+  color: var(--accent);
+  font-weight: 660;
+}
+.guide .template-tip {
+  margin: 22px 0;
+}
+.guide .template-tip h2 {
+  margin-top: 0;
+}
+@media (max-width: 780px) {
+  .welcome .intro-links {
+    gap: 6px 10px;
+  }
+}
+@media (max-width: 470px) {
+  .welcome .intro-links button {
+    width: 100%;
+  }
+  .guide nav {
+    gap: 10px;
+    font-size: 12px;
+  }
+  .guide nav a.back {
+    padding: 8px;
+  }
+}
+@media (max-width: 370px) {
+  .guide:not(.template-page) nav a.back svg {
+    display: none;
+  }
+  .guide nav {
+    gap: 7px;
+  }
+  .guide header {
+    padding-inline: 8px;
+  }
+}
+@media (max-height: 610px) {
+  .project-actions .template-link {
+    width: 100%;
+    padding: 5px;
+  }
+}

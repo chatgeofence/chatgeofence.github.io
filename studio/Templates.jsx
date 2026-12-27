@@ -1,0 +1,448 @@
+import React, { useEffect, useMemo, useState } from 'react'
+import {
+  ArrowLeft,
+  ArrowRight,
+  Boxes,
+  Gamepad2,
+  MapPin,
+  Megaphone,
+  Search,
+  ShieldCheck,
+  UsersRound,
+  Waypoints,
+  Move,
+  Download,
+} from 'lucide-react'
+import { templates, topics, createTemplate } from './templates.js'
+import { center, ruleLabel, twoWay } from './model'
+import { allEntities } from './visibility'
+import { Brand, Modal } from './Pages'
+import { MapCanvas } from './Canvas'
+import Address from './Address'
+import './templates.css'
+
+const icons = {
+  Games: Gamepad2,
+  Security: ShieldCheck,
+  Marketing: Megaphone,
+  'Asset Tracking': Boxes,
+}
+function rooms(p) {
+  return [...(p.chats || []), ...p.rules.filter((r) => r.action === 'chat')]
+}
+function contents(p) {
+  const notes = p.zones.flatMap((z) => z.items || [])
+  const features = [
+    notes.some((i) => i.points) && 'points',
+    rooms(p).length && 'chat',
+    allEntities(p).some((e) => e.visibility?.schedule) && 'schedule',
+    ...p.rules.map(ruleLabel),
+    ...p.people.map((a) => a.name),
+    ...p.zones.map((z) => z.name),
+  ]
+  return features.filter(Boolean).join(' ')
+}
+
+// A small diagram of the actual polygons avoids loading a map for every card.
+function Sketch({ project: p }) {
+  const [lon, lat] = center(p.zones[0])
+  const local = ([x, y]) => [
+    (x - lon) * Math.cos((lat * Math.PI) / 180),
+    lat - y,
+  ]
+  const points = p.zones.flatMap((z) => z.points.map(local))
+  const [x, y] = [0, 1].map((i) => Math.min(...points.map((pt) => pt[i])))
+  const [w, h] = [0, 1].map(
+    (i) => Math.max(...points.map((pt) => pt[i])) - [x, y][i],
+  )
+  const scale = Math.min(180 / w, 92 / h)
+  function draw(pt) {
+    const [a, b] = local(pt)
+    return [115 + (a - x - w / 2) * scale, 62 + (b - y - h / 2) * scale]
+  }
+  const at = new Map(p.zones.map((z) => [z.id, draw(center(z))]))
+  return (
+    <svg className="template-sketch" viewBox="0 0 230 124" aria-hidden="true">
+      {p.rules.map((r, i) => {
+        const reverse = p.rules.findIndex(
+          (other) => other.from === r.to && other.to === r.from,
+        )
+        if (reverse >= 0 && reverse < i) return null
+        const both = twoWay(r) || reverse >= 0
+        const [a, b] = at.get(r.from),
+          [c, d] = at.get(r.to)
+        const angle = (Math.atan2(d - b, c - a) * 180) / Math.PI
+        return (
+          <g key={r.id} stroke="#385669" strokeWidth="1.6">
+            <path
+              d={'M' + a + ' ' + b + ' L' + c + ' ' + d}
+              strokeDasharray="4 4"
+            />
+            <path
+              d={both ? 'M-3 -4 L-8 0 -3 4 M3 -4 L8 0 3 4' : 'M-3 -4 L2 0 -3 4'}
+              fill="none"
+              strokeLinecap="round"
+              strokeLinejoin="round"
+              strokeWidth="2.2"
+              transform={
+                'translate(' +
+                (a + c) / 2 +
+                ' ' +
+                (b + d) / 2 +
+                ') rotate(' +
+                angle +
+                ')'
+              }
+            />
+          </g>
+        )
+      })}
+      {p.zones.map((z) => (
+        <g key={z.id} fill={z.color}>
+          <polygon points={z.points.map(draw).join(' ')} fill="#fff" />
+          <polygon
+            points={z.points.map(draw).join(' ')}
+            fillOpacity=".25"
+            stroke={z.color}
+            strokeWidth="2.1"
+            strokeLinejoin="round"
+            strokeDasharray={z.active ? '' : '4 2'}
+          />
+          <circle
+            cx={at.get(z.id)[0]}
+            cy={at.get(z.id)[1]}
+            r="4.8"
+            stroke="white"
+            strokeWidth="1.8"
+          />
+        </g>
+      ))}
+    </svg>
+  )
+}
+
+function TemplatePreview({ template: t, start, close, backup }) {
+  const [project, set] = useState(() => createTemplate(t))
+  const [locationAt, label] = useState('Austin, Texas')
+  const [moving, move] = useState(false)
+  const [name, rename] = useState(t.title + ' copy')
+  const [zone, timezone] = useState('America/Chicago')
+  const timed = allEntities(project).some((e) => e.visibility?.schedule)
+  const [error, report] = useState('')
+  if (moving)
+    return (
+      <Address
+        project={project}
+        close={() => move(false)}
+        complete={({ project: next, anchor }) => {
+          set(next)
+          const [x, y] = center(next.zones.find((z) => z.id === anchor))
+          label(y.toFixed(5) + ', ' + x.toFixed(5))
+          move(false)
+        }}
+      />
+    )
+  function useCopy(e) {
+    e.preventDefault()
+    if (!name.trim()) return
+    try {
+      const next = structuredClone(project)
+      next.name = name.trim()
+      if (timed)
+        for (const entity of allEntities(next))
+          if (entity.visibility?.schedule)
+            entity.visibility.schedule.zone = zone
+      start(next)
+    } catch (err) {
+      report(err.message)
+    }
+  }
+  const count = project.zones.flatMap((z) => z.items || []).length
+  return (
+    <Modal title={t.title} close={close}>
+      <div className="template-preview">
+        <section className="stack">
+          <div className="address-preview template-map">
+            <MapCanvas
+              p={{ ...project, people: [] }}
+              readOnly
+              preview="template"
+              tool="view"
+              draw={[]}
+              fitId={project}
+              select={() => {}}
+              clickMap={() => {}}
+            />
+          </div>
+          <div className="template-zones">
+            {project.zones.map((z, i) => (
+              <span key={z.id}>
+                <b style={{ background: z.color }}>{i + 1}</b>
+                {z.name}
+              </span>
+            ))}
+          </div>
+          <div className="template-try">
+            <strong>Try it in Simulate</strong>
+            <p>{t.guide}</p>
+          </div>
+          <details className="template-details">
+            <summary>
+              {project.rules.length}{' '}
+              {project.rules.length === 1 ? 'connection' : 'connections'} ·{' '}
+              {count} {count === 1 ? 'item' : 'items'} · {rooms(project).length}{' '}
+              chat {rooms(project).length === 1 ? 'room' : 'rooms'}
+            </summary>
+            <p>Participants · {project.people.map((a) => a.name).join(', ')}</p>
+            {project.rules.map((r) => (
+              <p key={r.id}>
+                {project.zones.find((z) => z.id === r.from).name}{' '}
+                {twoWay(r) ? '↔' : '→'}{' '}
+                {project.zones.find((z) => z.id === r.to).name} · {ruleLabel(r)}
+              </p>
+            ))}
+            {project.chats?.map((c) => (
+              <p key={c.id}>
+                {c.chatTitle} ·{' '}
+                {c.chatScope === 'zone'
+                  ? project.zones.find((z) => z.id === c.from).name
+                  : 'Whole map'}
+              </p>
+            ))}
+          </details>
+        </section>
+        <form className="stack" onSubmit={useCopy}>
+          <label>
+            Project name
+            <input
+              required
+              maxLength={100}
+              value={name}
+              onFocus={(e) => e.target.select()}
+              onChange={(e) => rename(e.target.value)}
+            />
+          </label>
+          <div className="stack template-location">
+            <strong>
+              <MapPin />
+              {locationAt}
+            </strong>
+            <button
+              type="button"
+              className="secondary"
+              onClick={() => move(true)}
+            >
+              <Move />
+              Change location
+            </button>
+            <small>
+              Move the whole layout now or use Move by address on individual
+              geofences in Studio.
+            </small>
+          </div>
+          {timed && (
+            <label>
+              Schedule time zone
+              <select value={zone} onChange={(e) => timezone(e.target.value)}>
+                {[
+                  ...new Set([
+                    'America/Chicago',
+                    'UTC',
+                    Intl.DateTimeFormat().resolvedOptions().timeZone,
+                    ...(Intl.supportedValuesOf?.('timeZone') || []),
+                  ]),
+                ].map((z) => (
+                  <option value={z} key={z}>
+                    {z.replaceAll('_', ' ')}
+                  </option>
+                ))}
+              </select>
+            </label>
+          )}
+          <button type="submit" className="primary" disabled={!name.trim()}>
+            Use template <ArrowRight />
+          </button>
+          <small>
+            Edits save in this browser. Sign in and choose My projects → Save a
+            copy to keep a private version.
+          </small>
+          {backup && (
+            <button type="button" className="backup" onClick={backup}>
+              <Download />
+              Export current draft first
+            </button>
+          )}
+          {error && (
+            <p className="error" role="alert">
+              {error}
+            </p>
+          )}
+        </form>
+      </div>
+    </Modal>
+  )
+}
+
+export default function Templates({ start, backup, slug }) {
+  const [topic, choose] = useState('')
+  const [query, search] = useState('')
+  const catalog = useMemo(
+    () =>
+      templates.map((t) => {
+        const project = createTemplate(t)
+        return {
+          ...t,
+          project,
+          keywords: [t.title, t.topic, t.summary, t.guide, contents(project)]
+            .join(' ')
+            .toLowerCase(),
+        }
+      }),
+    [],
+  )
+  const selected = templates.find((t) => t.slug === slug)
+  const matches = catalog.filter(
+    (t) =>
+      (!topic || topic === t.topic) &&
+      query
+        .trim()
+        .toLowerCase()
+        .split(/\s+/)
+        .every((word) => t.keywords.includes(word)),
+  )
+  useEffect(() => {
+    document.title = 'Templates · Geofence.chat'
+    window.scrollTo(0, 0)
+    return () => {
+      document.title = 'Geofence.chat · Studio'
+    }
+  }, [])
+  return (
+    <div className="guide template-page">
+      <header>
+        <Brand />
+        <nav>
+          <a href="#tutorial">Tutorial</a>
+          <a href="#contact">Contact</a>
+          <a className="back" href="#studio">
+            <ArrowLeft />
+            Studio
+          </a>
+        </nav>
+      </header>
+      <div className="template-library">
+        <div className="template-intro">
+          <div>
+            <h1>Project templates</h1>
+            <p>
+              Start with an Austin example. Give it a name, move it anywhere and
+              make it your own.
+            </p>
+          </div>
+          <label className="template-search">
+            <Search />
+            <input
+              type="search"
+              placeholder="Search templates"
+              aria-label="Search templates"
+              value={query}
+              onChange={(e) => search(e.target.value)}
+            />
+          </label>
+        </div>
+        <div
+          role="group"
+          aria-label="Filter by topic"
+          className="template-topics"
+        >
+          {['', ...topics.map((t) => t.name)].map((name) => (
+            <button
+              key={name}
+              aria-pressed={name === topic}
+              onClick={() => choose(name)}
+            >
+              {name || 'All'}
+              <span aria-hidden="true">
+                {catalog.filter((t) => !name || name === t.topic).length}
+              </span>
+            </button>
+          ))}
+        </div>
+        {topics.map(({ name, description, accent, background }) => {
+          const Icon = icons[name],
+            list = matches.filter((t) => t.topic === name)
+          if (!list.length) return null
+          return (
+            <section
+              className="template-topic"
+              key={name}
+              style={{ '--topic-ink': accent, '--topic-tint': background }}
+            >
+              <div className="topic-intro">
+                <h2>
+                  <Icon />
+                  {name}
+                </h2>
+                <p>{description}</p>
+              </div>
+              <div className="template-grid">
+                {list.map((t) => (
+                  <a
+                    className="template-card"
+                    key={t.slug}
+                    href={'#templates/' + t.slug}
+                    aria-label={'Preview ' + t.title}
+                  >
+                    <div className="template-art">
+                      <Sketch project={t.project} />
+                    </div>
+                    <div className="template-copy">
+                      <strong>{t.title}</strong>
+                      <p>{t.summary}</p>
+                      <div className="template-facts">
+                        <span>
+                          <Waypoints />
+                          {t.project.zones.length} zones
+                        </span>
+                        <span>
+                          <UsersRound />
+                          {t.project.people.length} roles
+                        </span>
+                        <ArrowRight />
+                      </div>
+                    </div>
+                  </a>
+                ))}
+              </div>
+            </section>
+          )
+        })}
+        {!matches.length && (
+          <div className="template-empty" role="status">
+            <p>No templates match your search in {topic || 'this library'}.</p>
+            <button
+              className="secondary"
+              onClick={() => {
+                choose('')
+                search('')
+              }}
+            >
+              Show all templates
+            </button>
+          </div>
+        )}
+        {selected && (
+          <TemplatePreview
+            key={slug}
+            template={selected}
+            start={start}
+            backup={backup}
+            close={() => {
+              location.hash = 'templates'
+            }}
+          />
+        )}
+      </div>
+    </div>
+  )
+}

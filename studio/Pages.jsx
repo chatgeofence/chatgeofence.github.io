@@ -131,6 +131,7 @@ export function Welcome({ start, example, close, locate, address }) {
           <Locate />
           Use my location
         </button>
+        <a href="#templates">Templates</a>
         <a href="#tutorial">
           <BookOpen />
           Tutorial
@@ -236,6 +237,7 @@ export function Guide({ contact, example }) {
       <header>
         <Brand />
         <nav>
+          <a href="#templates">Templates</a>
           <a href="#tutorial" aria-current={!contact ? 'page' : undefined}>
             Tutorial
           </a>
@@ -291,6 +293,23 @@ export function Guide({ contact, example }) {
             <a className="solid" href="#studio">
               Open Studio <ArrowRight />
             </a>
+          </section>
+          <section className="sample template-tip">
+            <h2>Start from a template</h2>
+            <p>
+              Browse <a href="#templates">Templates</a> and open an example.
+              Give your copy a project name. Choose Change location, pick the
+              geofence to place at your address, search and confirm the layout.
+              Choose Use template to open your copy. Try Simulate and switch
+              players to check each role.
+            </p>
+            <p>
+              You can also open the project name menu → Move project later. To
+              adjust one stop, select it and choose Move by address. Review
+              schedules, example notes and boundaries before sharing. Edits save
+              in your browser. Use My projects → Save a copy after signing in,
+              or Export JSON to keep a file.
+            </p>
           </section>
           <div className="steps">
             {steps.map(([Icon, title, description], i) => (

@@ -119,8 +119,17 @@ export function MapCanvas({
     return () => m.remove()
   }, [])
   useEffect(() => {
-    fit()
-  }, [fitId, !!sim])
+    if (!preview) {
+      fit()
+      return
+    }
+    // A modal opens after its children mount. Fit once its viewport is laid out.
+    const frame = requestAnimationFrame(() => {
+      map.current.resize()
+      fit()
+    })
+    return () => cancelAnimationFrame(frame)
+  }, [fitId, !!sim, preview])
   useEffect(() => {
     if (focus?.points) {
       const bounds = [Math.min, Math.max].map((fn) =>
@@ -284,10 +293,30 @@ export function MapCanvas({
               </g>
             )
           })}
-          {p.zones.map((z) => {
+          {p.zones.map((z, i) => {
             const [x, pointY] = zoneAt(z.id),
               y = readOnly ? pointY - 23 : pointY,
               w = Math.min(172, 50 + z.name.length * 7.2)
+            if (preview === 'template')
+              return (
+                <g key={z.id} transform={'translate(' + x + ' ' + pointY + ')'}>
+                  <circle
+                    r={11}
+                    fill={z.color}
+                    stroke="white"
+                    strokeWidth="2"
+                  />
+                  <text
+                    y="4"
+                    fill="white"
+                    textAnchor="middle"
+                    fontSize="12"
+                    fontWeight="700"
+                  >
+                    {i + 1}
+                  </text>
+                </g>
+              )
             if (preview)
               return (
                 <circle

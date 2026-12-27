@@ -1,8 +1,14 @@
 import React, { useEffect, useRef, useState } from 'react'
-import { MapPin, Search, Check, Pencil } from 'lucide-react'
+import { MapPin, Search, Check, Pencil, Locate } from 'lucide-react'
 import { MapCanvas } from './Canvas'
 import { Modal } from './Pages'
-import { coordinates, shapes, widths, presetPoints } from './zoneGeometry'
+import {
+  coordinates,
+  shapes,
+  widths,
+  presetPoints,
+  moveProject,
+} from './zoneGeometry'
 import {
   parsePhoton,
   searchURL,
@@ -67,11 +73,13 @@ function dimensions(shape, size) {
 }
 export default function Address({
   existing,
+  project,
   initialName,
   color,
   complete,
   close,
 }) {
+  const [anchor, anchorAt] = useState(project?.zones[0]?.id)
   const [query, write] = useState(''),
     [results, show] = useState(null),
     [index, choose] = useState(0)
@@ -89,10 +97,11 @@ export default function Address({
   const [adjusted, adjust] = useState(null)
   const match = results?.matches[index]
   const at = adjusted ?? match?.at
-  let points, geometryError
+  let points, moved, geometryError
   if (match) {
     try {
-      points = presetPoints(at, shape, size, existing)
+      if (project) moved = moveProject(project, at, anchor)
+      else points = presetPoints(at, shape, size, existing)
     } catch (e) {
       geometryError = e.message
     }
@@ -129,21 +138,75 @@ export default function Address({
       wait(false)
     }
   }
+  function locate() {
+    report('')
+    if (!navigator.geolocation)
+      return report('Location is unavailable in this browser.')
+    wait(true)
+    navigator.geolocation.getCurrentPosition(
+      ({ coords }) => {
+        wait(false)
+        adjust(null)
+        choose(0)
+        show({
+          source: 'device',
+          matches: [
+            {
+              label: 'Current location',
+              at: [coords.longitude, coords.latitude],
+            },
+          ],
+        })
+      },
+      () => {
+        wait(false)
+        report(
+          'Could not find your location. Try a street address or coordinates.',
+        )
+      },
+      { timeout: 12000, enableHighAccuracy: true },
+    )
+  }
   function place(e) {
     e.preventDefault()
-    if (!points || !name.trim()) return
+    if (project ? !moved : !points || !name.trim()) return
     try {
-      complete({ name: name.trim(), points, at })
+      if (project) complete({ project: moved, anchor })
+      else complete({ name: name.trim(), points, at })
     } catch (e) {
       report(e.message)
     }
   }
   return (
     <Modal
-      title={existing ? 'Move by address' : 'Add by address'}
+      title={
+        project
+          ? 'Move project'
+          : existing
+            ? 'Move by address'
+            : 'Add by address'
+      }
       close={close}
     >
       <div className="address-flow">
+        {project && (
+          <div className="stack move-all">
+            <label>
+              Geofence to place here
+              <select value={anchor} onChange={(e) => anchorAt(e.target.value)}>
+                {project.zones.map((z) => (
+                  <option key={z.id} value={z.id}>
+                    {z.name}
+                  </option>
+                ))}
+              </select>
+            </label>
+            <p>
+              All geofences and participant markers move together. Review the
+              boundaries before sharing.
+            </p>
+          </div>
+        )}
         {!match ? (
           <form className="stack" onSubmit={search}>
             <label>
@@ -169,6 +232,17 @@ export default function Address({
               <Search />
               {busy ? 'Searching…' : 'Search'}
             </button>
+            {project && (
+              <button
+                type="button"
+                className="secondary"
+                disabled={busy}
+                onClick={locate}
+              >
+                <Locate />
+                Use my location
+              </button>
+            )}
             <small>
               Search uses the U.S. Census Bureau and Photon. Avoid confidential
               addresses. Typed coordinates stay on this device during lookup.
@@ -228,71 +302,99 @@ export default function Address({
                 <Pencil />
               </button>
             </div>
-            {points && (
+            {(points || moved) && (
               <div className="address-preview">
                 <MapCanvas
-                  p={{
-                    zones: [
-                      { id: 'preview', name: '', color, points, active: true },
-                    ],
-                    people: [],
-                    rules: [],
-                  }}
+                  p={
+                    moved
+                      ? {
+                          zones: moved.zones,
+                          people: [{ id: 'anchor', at }],
+                          rules: [],
+                        }
+                      : {
+                          zones: [
+                            {
+                              id: 'preview',
+                              name: '',
+                              color,
+                              points,
+                              active: true,
+                            },
+                          ],
+                          people: [],
+                          rules: [],
+                        }
+                  }
                   readOnly
                   preview
                   tool="view"
                   draw={[]}
-                  fitId={[index, shape, size, adjusted].join('-')}
+                  fitId={[index, shape, size, adjusted, anchor].join('-')}
                   clickMap={adjust}
                   select={() => {}}
                 />
               </div>
             )}
-            <div className="shape-row">
-              <label>
-                Shape
-                <select value={shape} onChange={(e) => reshape(e.target.value)}>
-                  {existing && <option value="keep">Keep current shape</option>}
-                  {Object.entries(shapes).map(([key, label]) => (
-                    <option value={key} key={key}>
-                      {label}
-                    </option>
-                  ))}
-                </select>
-              </label>
-              {shape !== 'keep' && (
+            {project ? (
+              <small>
+                The blue dot marks the chosen location. Tap the map to adjust
+                it. Schedules keep their current time zones.
+              </small>
+            ) : (
+              <>
+                <div className="shape-row">
+                  <label>
+                    Shape
+                    <select
+                      value={shape}
+                      onChange={(e) => reshape(e.target.value)}
+                    >
+                      {existing && (
+                        <option value="keep">Keep current shape</option>
+                      )}
+                      {Object.entries(shapes).map(([key, label]) => (
+                        <option value={key} key={key}>
+                          {label}
+                        </option>
+                      ))}
+                    </select>
+                  </label>
+                  {shape !== 'keep' && (
+                    <label>
+                      Size
+                      <select
+                        value={size}
+                        onChange={(e) => resize(Number(e.target.value))}
+                      >
+                        {widths.map((n) => (
+                          <option value={n} key={n}>
+                            {dimensions(shape, n)}
+                          </option>
+                        ))}
+                      </select>
+                    </label>
+                  )}
+                </div>
                 <label>
-                  Size
-                  <select
-                    value={size}
-                    onChange={(e) => resize(Number(e.target.value))}
-                  >
-                    {widths.map((n) => (
-                      <option value={n} key={n}>
-                        {dimensions(shape, n)}
-                      </option>
-                    ))}
-                  </select>
+                  Zone name
+                  <input
+                    required
+                    value={name}
+                    maxLength={100}
+                    onChange={(e) => rename(e.target.value)}
+                    onFocus={(e) => e.target.select()}
+                  />
                 </label>
-              )}
-            </div>
-            <label>
-              Zone name
-              <input
-                required
-                value={name}
-                maxLength={100}
-                onChange={(e) => rename(e.target.value)}
-                onFocus={(e) => e.target.select()}
-              />
-            </label>
+              </>
+            )}
             {geometryError && (
               <div role="alert" className="error">
                 {geometryError}
               </div>
             )}
             <div className="address-actions">
-              {!existing && (
+              {!project && !existing && (
                 <button
                   type="button"
                   className="secondary"
@@ -302,11 +404,15 @@ export default function Address({
                 </button>
               )}
               <button
-                disabled={!points || !name.trim()}
+                disabled={project ? !moved : !points || !name.trim()}
                 className="primary grow"
               >
                 <Check />
-                {existing ? 'Save and move' : 'Add geofence'}
+                {project
+                  ? 'Move layout'
+                  : existing
+                    ? 'Save and move'
+                    : 'Add geofence'}
               </button>
             </div>
             {results.source === 'photon' && (

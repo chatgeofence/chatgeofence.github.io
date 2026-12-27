@@ -1,4 +1,4 @@
-import { center, checkShape } from './model.js'
+import { center, checkShape, validate } from './model.js'
 
 export const widths = [50, 100, 200, 500, 1000, 2640]
 export const shapes = {
@@ -65,4 +65,34 @@ export function presetPoints(at, shape, feet, existing) {
     )
   checkShape(points)
   return points
+}
+
+// Keep local east/north distances in metres, including at other latitudes.
+export function localPoint(at, east, north) {
+  const [sx, sy] = scale(at[1])
+  const point = [at[0] + east / sx, at[1] + north / sy]
+  if (
+    !point.every(Number.isFinite) ||
+    Math.abs(point[0]) > 180 ||
+    Math.abs(point[1]) > 85
+  )
+    throw Error(
+      'Part of the layout would cross the map edge. Choose a location farther from the edge.',
+    )
+  return point
+}
+export function moveProject(project, at, anchorId = project.zones[0]?.id) {
+  const anchor = project.zones.find((z) => z.id === anchorId)
+  if (!anchor) throw Error('Choose a geofence to place at this location.')
+  const [x, y] = center(anchor)
+  const [sx, sy] = scale(y)
+  const translate = ([u, v]) => localPoint(at, (u - x) * sx, (v - y) * sy)
+  return validate({
+    ...project,
+    zones: project.zones.map((z) => ({
+      ...z,
+      points: z.points.map(translate),
+    })),
+    people: project.people.map((a) => ({ ...a, at: translate(a.at) })),
+  })
 }

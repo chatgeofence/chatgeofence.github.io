@@ -33,6 +33,8 @@ import {
   Settings2,
   Palette,
   MessagesSquare,
+  LayoutGrid,
+  Move,
 } from 'lucide-react'
 import {
   demo,
@@ -74,6 +76,7 @@ import { db, result } from './cloud'
 import './style.css'
 import './studio.css'
 
+const Templates = React.lazy(() => import('./Templates.jsx'))
 const key = 'geofence.studio.v1'
 let restoreError = false
 function load(storageKey = key, fallback = blank('Untitled project')) {
@@ -538,26 +541,39 @@ function App({ user, page }) {
     setFuture([])
     setProject(next)
   }
+  function restoreVersion(next) {
+    const relocated = next.zones.some(
+      (z, i) =>
+        z.id !== project.zones[i]?.id || z.points !== project.zones[i]?.points,
+    )
+    if (relocated || project.zones.length !== next.zones.length) {
+      pan(null)
+      fit((v) => v + 1)
+    }
+    setProject(next)
+    reset()
+  }
   function undo() {
     if (!past.length) return
-    setProject(past.at(-1))
+    restoreVersion(past.at(-1))
     setPast(past.slice(0, -1))
     setFuture([project, ...future])
-    reset()
   }
   function redo() {
     if (!future.length) return
-    setProject(future[0])
+    restoreVersion(future[0])
     setPast([...past, project])
     setFuture(future.slice(1))
-    reset()
   }
+  const hasDraft =
+    !isEmpty ||
+    project.chats?.length ||
+    project.appearance ||
+    project.name !== 'Untitled project'
   function replace(next) {
     validate(next)
     if (
-      (!isEmpty ||
-        project.chats?.length ||
-        project.name !== 'Untitled project') &&
+      hasDraft &&
       !confirm(
         'Replace the current draft? Export JSON first to keep a separate copy.',
       )
@@ -789,6 +805,28 @@ function App({ user, page }) {
     changeView('map')
     reset(t)
   }
+  if (page === 'templates' || page.startsWith('templates/'))
+    return (
+      <React.Suspense
+        fallback={
+          <div className="loading">
+            <Brand />
+          </div>
+        }
+      >
+        <Templates
+          slug={page.split('/')[1]}
+          backup={hasDraft ? download : null}
+          start={(next) => {
+            if (replace(next)) {
+              setMode(null)
+              place(null)
+              location.hash = 'studio'
+            }
+          }}
+        />
+      </React.Suspense>
+    )
   if (page === 'tutorial' || page === 'contact')
     return <Guide contact={page === 'contact'} example={example} />
   return (
@@ -820,7 +858,20 @@ function App({ user, page }) {
           close={() => place(null)}
         />
       )}
-      {mode === 'chats' ? (
+      {mode === 'move' ? (
+        <Address
+          project={project}
+          close={() => setMode(null)}
+          complete={({ project: next }) => {
+            commit(next)
+            setMode(null)
+            changeView('map')
+            pan(null)
+            fit((v) => v + 1)
+            notify('Layout moved. Review your zones before sharing.')
+          }}
+        />
+      ) : mode === 'chats' ? (
         <RoomEditor p={project} save={commit} close={() => setMode(null)} />
       ) : mode === 'style' ? (
         <ProjectStyle
@@ -855,6 +906,14 @@ function App({ user, page }) {
               />
             </label>
             <button className="primary">Start blank project</button>
+            <a
+              className="template-link"
+              href="#templates"
+              onClick={() => setMode(null)}
+            >
+              <LayoutGrid />
+              Browse templates
+            </a>
           </form>
         </Modal>
       ) : (
@@ -981,6 +1040,12 @@ function App({ user, page }) {
                 >
                   <Settings2 /> Rename project
                 </button>
+                {!!p.zones.length && (
+                  <button onClick={() => open('move')}>
+                    <Move />
+                    Move project
+                  </button>
+                )}
                 <button onClick={() => open('style')}>
                   <Palette /> Project style
                 </button>
@@ -1023,6 +1088,14 @@ function App({ user, page }) {
                 <FilePlus2 />
                 New project
               </button>
+              <a
+                className="template-link"
+                href="#templates"
+                onClick={() => reset()}
+              >
+                <LayoutGrid />
+                Templates
+              </a>
               <button className="secondary" onClick={() => open('walks')}>
                 <Smartphone />
                 Test on phones
