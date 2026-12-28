@@ -100,6 +100,16 @@ Create the private Storage bucket `zone-items` through the Storage API with `pub
 
 The server filters each role's view, checks for a recent report of active zone membership and awards points inside the walk lock. Item contents stay out of shared activity. The Player sends its last accepted zone IDs on visible location polls, and downloads require another access check. The Edge Function uses its service credential only on the server. Keep the private schema out of the Data API. The server trusts the phone's membership report. Do not use this for sensitive materials or valuable prizes.
 
+## Shared checklists
+
+Select a geofence and open **Shared checklist**. Choose **Create checklist**, name the list, then add item names and quantities or leave it empty. Each row starts on **Manual**. For an automatic check, choose **On entry** and the specific participant who will carry that item. Use the list's **Visibility & schedule** to narrow the zone's audience. Choose **Save changes**. A zone can hold 50 rows, and a design can start with up to 250 rows across all zones.
+
+For a store transfer, add one automatic row for the courier arriving. Keep the cartons, cups and other supplies manual for someone to confirm. In **Simulate**, move the courier into the destination. On a phone, open the participant link, start location and keep the Player visible. Everyone allowed to see the list inside the active zone can check or uncheck a row and add a new item with its quantity. Location is reported by the browser and can be inaccurate. An automatic check only records the assigned phone entering the zone.
+
+The shared list belongs to one walk or publication. Changes refresh on other participating phones on the next sync. Unchecking an automatic row holds until another entry. Simulation changes are temporary. Saved copies and JSON exports keep the initial design. Start a new walk for design changes.
+
+Deploy the checklist SQL migration before the updated Player. Run the rolled-back tests in `tests/checklists.sql` for access and shared state, then run the browser checks in `tests/checklists.spec.js`.
+
 ## Chat rooms
 
 Choose the project name → **Chat rooms → New chat room**. Add a name and optional rules. **Whole map** works anywhere in this walk, including with location off. **One geofence** requires a current visit to that active zone. **Two connected geofences** also appears under **Connect → Chat between zones**. Both zones must be active and visible. Players in either can talk. In **One-way**, players must be in the starting zone to send. Leaving the room area or pausing location closes local chat.

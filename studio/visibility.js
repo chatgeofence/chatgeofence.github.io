@@ -228,5 +228,6 @@ export function allEntities(p) {
     ...p.rules,
     ...(p.chats || []),
     ...p.zones.flatMap((z) => z.items || []),
+    ...p.zones.flatMap((z) => (z.checklist ? [z.checklist] : [])),
   ]
 }

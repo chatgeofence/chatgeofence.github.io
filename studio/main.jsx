@@ -1,3 +1,5 @@
+import { ChecklistEditor, Checklists } from './Checklists.jsx'
+import { changePreview, previewLists } from './checklists'
 import React, { useState, useRef, useEffect } from 'react'
 import {
   Map,
@@ -257,6 +259,11 @@ function Inspector({
                 Items & notes
                 {item.items?.length ? ' · ' + item.items.length : ''}
               </button>
+              <ChecklistEditor
+                p={p}
+                list={data.checklist}
+                change={(value) => update('checklist', value)}
+              />
               <div className="colors">
                 {palette.map((c) => (
                   <button
@@ -619,18 +626,21 @@ function App({ user, page }) {
       (e) =>
         e.id !== id &&
         (refersTo(e, id) ||
+          (e.checklist &&
+            (refersTo(e.checklist, id) ||
+              e.checklist.rows.some((r) => r.onEntry === id))) ||
           e.items?.some((i) => refersTo(i, id) || i.visits.includes(id))),
     )
     if (dependency)
       return notify(
-        'First update visibility or required visits in ' +
+        'First update visibility, checklist assignments or required visits in ' +
           (dependency.name ||
             (dependency.action === 'chat' ? 'Chat rooms' : 'the connection')) +
           '.',
       )
     if (
       !confirm(
-        item?.items?.length
+        item?.items?.length || item?.checklist
           ? 'Delete this geofence, its items and connected rules?'
           : 'Delete this item and any connected rules?',
       )
@@ -1349,6 +1359,14 @@ function App({ user, page }) {
               {!viewProject.zones.length && (
                 <p>No zones are visible to this player right now.</p>
               )}
+              <Checklists
+                key={'lists-' + person.id}
+                lists={previewLists(viewProject, person)}
+                zones={viewProject.zones}
+                change={(zone, action) =>
+                  simulate(changePreview(sim, person.id, zone, action))
+                }
+              />
               <Chat
                 key={person.id}
                 rooms={rooms}

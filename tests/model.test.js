@@ -1,3 +1,4 @@
+import { changePreview, previewLists } from '../studio/checklists.js'
 import test from 'node:test'
 import { walkthroughs } from '../studio/walkthroughs.js'
 import { walkthrough } from '../scripts/films/simulation.js'
@@ -567,4 +568,86 @@ test('film routes respect individual scores, timers and handoff rules', () => {
       assert.equal(beats[0].departure.view.zones[1].active, true)
     }
   }
+})
+
+test('a shared checklist is specific to the role, geofence and current run', () => {
+  const p = demo(),
+    [a, b] = p.people,
+    z = p.zones[0]
+  z.checklist = {
+    title: 'Delivery',
+    rows: [
+      { id: 'auto', label: 'Arrived', quantity: 1, onEntry: a.id },
+      { id: 'milk', label: 'Milk', quantity: 4, onEntry: '' },
+    ],
+  }
+  const design = JSON.stringify(p)
+  let sim = simulation(validate(JSON.parse(design)))
+  const enter = (person) => {
+    sim = move(sim, person.id, center(z)).next
+  }
+  const list = (person) => {
+    const viewer = sim.people.find((w) => w.id === person.id)
+    return previewLists(playerView(sim, viewer), viewer)[0]
+  }
+  assert.equal(list(a), undefined)
+  assert.throws(() =>
+    changePreview(sim, b.id, z.id, {
+      kind: 'set',
+      id: 'milk',
+      checked: true,
+      version: 0,
+    }),
+  )
+  enter(b)
+  assert.equal(list(b).rows[0].checked, false)
+  enter(a)
+  assert.deepEqual(
+    list(b).rows.map((r) => r.checked),
+    [true, false],
+  )
+  sim = changePreview(sim, b.id, z.id, {
+    kind: 'set',
+    id: 'auto',
+    checked: false,
+    version: 1,
+  })
+  sim = changePreview(sim, b.id, z.id, {
+    kind: 'set',
+    id: 'milk',
+    checked: true,
+    version: 0,
+  })
+  sim = changePreview(sim, a.id, z.id, {
+    kind: 'add',
+    id: 'tea',
+    label: 'Tea',
+    quantity: 10,
+    checked: true,
+  })
+  enter(a)
+  assert.deepEqual(
+    list(b).rows.map((r) => r.checked),
+    [false, true, true],
+  )
+  sim = move(sim, a.id, a.at).next
+  assert.equal(list(a), undefined)
+  enter(a)
+  assert.deepEqual(
+    list(a).rows.map((r) => r.checked),
+    [true, true, true],
+  )
+  assert.equal(JSON.stringify(p), design)
+  assert.equal(simulation(p).checklistState[z.id].length, 2)
+  z.checklist.audience = [a.id]
+  sim = simulation(p)
+  enter(b)
+  assert.equal(list(b), undefined)
+  z.checklist.rows[0].onEntry = b.id
+  assert.throws(() => validate(p), /automatic check-in/)
+  z.checklist.rows[0].onEntry = 'deleted'
+  assert.throws(() => validate(p), /participant/)
+  z.checklist.rows[0].onEntry = ''
+  z.checklist.rows[0].quantity = 0
+  assert.throws(() => validate(p), /quantity/)
 })

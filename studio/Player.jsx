@@ -1,3 +1,4 @@
+import { Checklists } from './Checklists.jsx'
 import React, { useState, useEffect, useRef } from 'react'
 import {
   Volume2,
@@ -74,6 +75,9 @@ function Announcement({ walk, current, audio }) {
           'i' + item.id,
           'Item in ' + walk.zones.find((z) => z.id === item.zone)?.name,
         )
+  if (current)
+    for (const list of walk.checklists || [])
+      if (list.alert) labels.set('list:' + list.zone, list.title)
   for (const room of walk.chats || [])
     if (room.alert && (room.scope === 'map' || current))
       labels.set('c' + room.id, room.title || 'Chat room')
@@ -203,7 +207,9 @@ export function Player({ ticket }) {
           place(null)
           track(false)
           say('Location paused after a connection error.')
-          fail('Can’t refresh this experience. Check your connection. Retrying…')
+          fail(
+            'Can’t refresh this experience. Check your connection. Retrying…',
+          )
         }
       } finally {
         busy = false
@@ -431,6 +437,36 @@ export function Player({ ticket }) {
           </small>
           {current && (
             <>
+              <Checklists
+                live
+                lists={walk.checklists}
+                zones={openZones}
+                change={async (place, action) => {
+                  if (
+                    document.hidden ||
+                    !queue.current?.includes(place) ||
+                    queue.current !== confirmed.current
+                  )
+                    throw Error('Check your location and try again.')
+                  try {
+                    const fresh = await result(
+                      db.rpc('walk_checklist', { ticket, place, action }),
+                    )
+                    set((old) =>
+                      old && old.sample === queue.current && old.checklists
+                        ? {
+                            ...old,
+                            checklists: old.checklists.map((list) =>
+                              list.zone === place ? fresh : list,
+                            ),
+                          }
+                        : old,
+                    )
+                  } finally {
+                    poll.current()
+                  }
+                }}
+              />
               <Discoveries
                 items={walk.items || []}
                 score={walk.score}

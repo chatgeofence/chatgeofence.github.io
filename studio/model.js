@@ -1,3 +1,4 @@
+import { validateList, startLists, arrive } from './checklists.js'
 import { checkAppearance } from './appearance.js'
 import inside from '@turf/boolean-point-in-polygon'
 import { visible, checkVisibility, playerView } from './visibility.js'
@@ -154,8 +155,15 @@ export function validate(p) {
         Object.entries(e.vars).every(([k, v]) => key(k) && str(v)),
     )
   }
-  let itemCount = 0
+  let itemCount = 0,
+    rowCount = 0
   for (const z of p.zones) {
+    if (z.checklist !== undefined) {
+      validateList(z.checklist, p)
+      rowCount += z.checklist.rows.length
+      if (rowCount > 250)
+        throw Error('Use up to 250 checklist rows per project.')
+    }
     if (z.items !== undefined) {
       if (!Array.isArray(z.items) || z.items.length > 25)
         throw Error('Use up to 25 items per geofence.')
@@ -330,6 +338,7 @@ function collect(p, instant) {
           z.active && visible(z, p, person, instant) && contains(z, person.at),
       )
       .map((z) => z.id)
+    arrive(p, person, here, instant)
     person.visited = [...new Set([...(person.visited || []), ...here])]
     person.awarded ??= []
     person.score ??= 0
@@ -345,7 +354,14 @@ function collect(p, instant) {
 
 export function simulation(project, instant = Date.now()) {
   const p = structuredClone(project)
-  p.people = p.people.map((a) => ({ ...a, visited: [], awarded: [], score: 0 }))
+  startLists(p)
+  p.people = p.people.map((a) => ({
+    ...a,
+    openLists: [],
+    visited: [],
+    awarded: [],
+    score: 0,
+  }))
   return collect(p, instant)
 }
 export function tick(p, instant) {

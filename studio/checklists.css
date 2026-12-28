@@ -1,0 +1,135 @@
+.checklist-design .stack {
+  gap: 10px;
+}
+.checklist-design summary b {
+  color: var(--accent, #008477);
+}
+.checklist-editor-row {
+  display: grid;
+  gap: 6px;
+  padding: 9px;
+  border: 1px solid var(--border);
+  border-radius: 10px;
+}
+.checklist-fields {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 66px auto;
+  gap: 6px;
+  align-items: end;
+}
+.checklist-editor-row label,
+.checklist-fields label,
+.checklist-heading > div {
+  min-width: 0;
+}
+.checklist-fields input,
+.checklist-editor-row select {
+  width: 100%;
+  min-width: 0;
+}
+.checklist-fields input[type='number'] {
+  padding-inline: 6px;
+}
+.checklist-fields button {
+  min-width: 32px;
+  min-height: 38px;
+  padding: 6px;
+}
+.zone-table {
+  padding: 12px 14px;
+  border: 1px solid var(--border, #d9e4e4);
+  border-radius: 14px;
+  margin: 12px 0;
+  overflow-wrap: anywhere;
+  font-size: 14px;
+}
+.checklist-heading {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 10px;
+}
+.checklist-heading strong,
+.zone-table small {
+  display: block;
+}
+.checklist-heading strong {
+  font-size: 16px;
+  line-height: 1.35;
+}
+.checklist-heading > span {
+  margin-left: auto;
+  font-variant-numeric: tabular-nums;
+  white-space: nowrap;
+}
+.zone-table table {
+  border-collapse: collapse;
+  width: 100%;
+  font-size: 14px;
+}
+.zone-table th {
+  font-size: 12px;
+  text-align: left;
+  font-weight: 600;
+}
+.zone-table td,
+.zone-table th {
+  padding: 5px 0;
+  border-bottom: 1px solid var(--border, #d9e4e4);
+}
+.zone-table td:last-child,
+.zone-table th:last-child {
+  width: 46px;
+  text-align: right;
+  font-variant-numeric: tabular-nums;
+}
+.zone-table td label {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  min-height: 42px;
+  font: inherit;
+  color: inherit;
+  cursor: pointer;
+}
+.zone-table td small {
+  font-size: 11px;
+  opacity: 0.8;
+}
+.zone-table td input[type='checkbox'] {
+  width: 21px;
+  height: 21px;
+  min-height: 0;
+  margin: 0;
+  flex: none;
+  cursor: pointer;
+}
+.zone-table .add-list-row {
+  margin-top: 6px;
+  min-height: 40px;
+  width: 100%;
+}
+.zone-table form {
+  margin-top: 10px;
+}
+.zone-table form .checklist-fields {
+  grid-template-columns: minmax(0, 1fr) 74px;
+}
+.zone-table form input:not([type='checkbox']) {
+  font-size: 16px;
+}
+
+.zone-table .checklist-heading {
+  scroll-margin-block: 25px;
+}
+.zone-table tr.done td {
+  opacity: 0.82;
+}
+@media (max-width: 780px) {
+  .sim:has(.zone-table) {
+    max-height: 53%;
+  }
+  .sim:has(.zone-table form) {
+    max-height: 70%;
+  }
+}

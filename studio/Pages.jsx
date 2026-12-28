@@ -10,6 +10,7 @@ import {
   Pentagon,
   UsersRound,
   StickyNote,
+  ListChecks,
   MessagesSquare,
   AlarmClock,
   Palette,
@@ -187,6 +188,11 @@ const steps = [
     StickyNote,
     'Leave a clue in Firehouse',
     'Select Firehouse → Items & notes. Write a quick note or add an HTTPS link. Sign in to attach a file under 500 KB. Open Visibility, visits & points, choose Selected participants and check Courier. Require a visit to Garage and set 10 points. Choose Add item. The clue saves immediately. Use the pencil to edit it.',
+  ],
+  [
+    ListChecks,
+    'Check in a delivery',
+    'Select Garage and expand Shared checklist. Choose Create checklist. Add a row for Driver arrival and select On entry for Courier. Add another row for 3 milk cartons and leave it on Manual. Save changes, choose Simulate and move Courier into Garage. Check or uncheck the cartons, or add an unexpected item. In the Player, start location with the page open. Anyone allowed to see the table inside the zone can update it. Automatic check-in only records arrival.',
   ],
   [
     MessagesSquare,
